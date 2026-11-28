@@ -1,61 +1,33 @@
 <div class="app-layout">
-  <!-- Sidebar Izquierdo Azure -->
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <div class="brand-logo">BD</div>
-      <div class="brand-text">
-        <h2>BarrioDigital</h2>
-        <span>Portal Ciudadano</span>
-      </div>
+      <span class="brand-mark" aria-hidden="true">BD</span>
+      <span class="brand-name">BarrioDigital</span>
     </div>
 
-    <!-- Navegación Principal -->
-    <nav class="sidebar-nav">
-      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
-        <span class="nav-icon">📊</span>
-        <span>Dashboard</span>
-      </a>
+    <nav class="sidebar-nav" aria-label="Menú principal">
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">Inicio</a>
       <a routerLink="/requests" routerLinkActive="active" class="nav-item">
-        <span class="nav-icon">📝</span>
-        <span>{{ authService.hasRole('Cliente') ? 'Mis Solicitudes' : 'Gestión Solicitudes' }}</span>
+        {{ authService.hasRole('Cliente') ? 'Mis solicitudes' : 'Solicitudes' }}
       </a>
-      <a *ngIf="authService.hasAnyRole(['Admin', 'Operador'])" routerLink="/catalog" routerLinkActive="active" class="nav-item">
-        <span class="nav-icon">🗂️</span>
-        <span>Catálogo Servicios</span>
-      </a>
-      <a *ngIf="authService.hasRole('Admin')" routerLink="/reports" routerLinkActive="active" class="nav-item">
-        <span class="nav-icon">📈</span>
-        <span>Reportería / KPIs</span>
-      </a>
-      <a *ngIf="authService.hasRole('Admin')" routerLink="/rabbit" routerLinkActive="active" class="nav-item">
-        <span class="nav-icon">📨</span>
-        <span>Mensajería</span>
-      </a>
-      <a *ngIf="authService.hasAnyRole(['Auditor', 'Admin'])" routerLink="/audit" routerLinkActive="active" class="nav-item">
-        <span class="nav-icon">🔍</span>
-        <span>Auditoría</span>
-      </a>
+      <a *ngIf="authService.hasAnyRole(['Admin', 'Operador'])" routerLink="/catalog" routerLinkActive="active" class="nav-item">Catálogo de trámites</a>
+      <a *ngIf="authService.hasRole('Admin')" routerLink="/reports" routerLinkActive="active" class="nav-item">Reportes</a>
+      <a *ngIf="authService.hasRole('Admin')" routerLink="/rabbit" routerLinkActive="active" class="nav-item">Mensajería</a>
+      <a *ngIf="authService.hasAnyRole(['Auditor', 'Admin'])" routerLink="/audit" routerLinkActive="active" class="nav-item">Auditoría</a>
     </nav>
 
-    <!-- Footer Dinámico de Usuario con Botón de Cerrar Sesión -->
     <div class="sidebar-footer">
       <div class="user-profile">
-        <div class="avatar">{{ authService.getUserInitials() }}</div>
+        <span class="avatar" aria-hidden="true">{{ authService.getUserInitials() }}</span>
         <div class="user-info">
           <span class="user-name" [title]="authService.getUserName()">{{ authService.getUserName() }}</span>
           <span class="user-role">{{ authService.getPrimaryRole() }}</span>
-          <span class="user-email">{{ authService.getUserEmail() }}</span>
         </div>
       </div>
-
-      <button (click)="logout()" class="btn-logout" title="Cerrar Sesión Activa">
-        <span class="logout-icon">🚪</span>
-        <span>Cerrar Sesión</span>
-      </button>
+      <button type="button" (click)="logout()" class="btn-logout">Cerrar sesión</button>
     </div>
   </aside>
 
-  <!-- Área Principal de Contenido -->
   <main class="main-content">
     <router-outlet></router-outlet>
   </main>
