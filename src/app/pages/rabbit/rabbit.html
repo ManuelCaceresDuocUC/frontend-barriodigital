@@ -1,10 +1,9 @@
 <div class="rabbit-page">
   <header class="page-header">
     <div>
-      <h1 class="page-title">Mensajería (RabbitMQ)</h1>
-      <p class="page-subtitle">
-        Estado de las colas en vivo
-        <span *ngIf="lastUpdate"> · Última actualización: {{ lastUpdate | date:'HH:mm:ss' }}</span>
+      <h1 class="page-title">Mensajería</h1>
+      <p class="page-subtitle" *ngIf="lastUpdate">
+        Actualizado a las {{ lastUpdate | date:'HH:mm:ss' }}
         <span *ngIf="paused" class="paused-tag">En pausa</span>
       </p>
     </div>
@@ -19,21 +18,21 @@
   <div class="alert-error" *ngIf="pageError" role="alert">{{ pageError }}</div>
 
   <div class="banner banner-ok" *ngIf="!isLoading && !pageError && failedTotal === 0" role="status">
-    Sin mensajes fallidos: todas las DLQ están vacías.
+    No hay mensajes fallidos.
   </div>
   <div class="banner banner-fail" *ngIf="failedTotal > 0" role="alert">
-    {{ failedTotal }} mensaje(s) fallido(s) en las DLQ. Haz clic en una cola roja para ver el detalle.
+    {{ failedTotal === 1 ? 'Hay 1 mensaje fallido.' : 'Hay ' + failedTotal + ' mensajes fallidos.' }} Abre la cola marcada para ver el detalle.
   </div>
 
   <div class="table-card">
-    <div *ngIf="isLoading" class="loading-state">Obteniendo estado de las colas...</div>
+    <div *ngIf="isLoading" class="loading-state">Cargando colas…</div>
 
     <table *ngIf="!isLoading" class="azure-table">
       <thead>
         <tr>
           <th>Cola</th>
-          <th>Mensajes</th>
-          <th>Consumidores</th>
+          <th class="num">Mensajes</th>
+          <th class="num">Consumidores</th>
           <th>Estado</th>
           <th>Protegida</th>
         </tr>
@@ -46,11 +45,11 @@
             (click)="isDlq(q) && openDlq(q)">
           <td class="font-mono">
             {{ q.name }}
-            <span class="category-pill" *ngIf="isDlq(q)">DLQ</span>
+            <span class="dlq-pill" *ngIf="isDlq(q)">Fallidos</span>
           </td>
-          <td><strong>{{ q.messages }}</strong></td>
-          <td>{{ q.consumers }}</td>
-          <td><span class="state-badge">{{ q.state || 'desconocido' }}</span></td>
+          <td class="num"><strong>{{ q.messages }}</strong></td>
+          <td class="num">{{ q.consumers }}</td>
+          <td><span class="state-badge">{{ q.state || 'Desconocido' }}</span></td>
           <td>{{ q.protectedResource ? 'Sí' : 'No' }}</td>
         </tr>
         <tr *ngIf="queues.length === 0">
@@ -62,36 +61,36 @@
 
   <!-- Detalle de una DLQ -->
   <div class="modal-backdrop" *ngIf="selectedQueue" (click)="closeDlq()">
-    <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="queue-title">
       <div class="modal-header">
-        <h3>{{ selectedQueue }}</h3>
+        <h3 id="queue-title">{{ selectedQueue }}</h3>
         <button type="button" class="close-btn" aria-label="Cerrar" (click)="closeDlq()">×</button>
       </div>
       <p class="form-hint">
-        Lectura sin consumir (hasta 20 mensajes). El correo y el RUT se muestran enmascarados.
+        Se muestran hasta 20 mensajes sin retirarlos de la cola. El correo y el RUT aparecen enmascarados.
       </p>
 
       <div class="alert-error" *ngIf="messagesError" role="alert">{{ messagesError }}</div>
-      <div class="loading-state" *ngIf="messagesLoading">Leyendo mensajes...</div>
+      <div class="loading-state" *ngIf="messagesLoading">Cargando mensajes…</div>
       <div class="empty-state" *ngIf="!messagesLoading && !messagesError && messages.length === 0">
         La cola no tiene mensajes.
       </div>
 
       <div class="msg" *ngFor="let m of messages">
         <div class="msg-meta">
-          <span><strong>Exchange:</strong> {{ m.exchange || '(default)' }}</span>
-          <span><strong>Routing key:</strong> {{ m.routingKey }}</span>
+          <span><strong>Exchange</strong> {{ m.exchange || '(default)' }}</span>
+          <span><strong>Routing key</strong> {{ m.routingKey }}</span>
           <span *ngIf="m.redelivered" class="status-badge">Reentregado</span>
         </div>
         <div class="msg-meta" *ngIf="m.death as d">
-          <span><strong>Origen:</strong> {{ d.queue }}</span>
-          <span><strong>Motivo:</strong> {{ d.reason }}</span>
-          <span><strong>Veces:</strong> {{ d.count }}</span>
-          <span *ngIf="d.time"><strong>Fecha:</strong> {{ d.time | date:'dd-MM-yyyy HH:mm:ss' }}</span>
+          <span><strong>Origen</strong> {{ d.queue }}</span>
+          <span><strong>Motivo</strong> {{ d.reason }}</span>
+          <span><strong>Veces</strong> {{ d.count }}</span>
+          <span *ngIf="d.time"><strong>Fecha</strong> {{ d.time | date:'dd/MM/yyyy HH:mm:ss' }}</span>
         </div>
         <pre class="msg-body" *ngIf="!m.binary">{{ m.payload }}</pre>
-        <p class="form-hint" *ngIf="m.binary">Contenido binario ({{ m.payloadBytes }} bytes): no se muestra.</p>
-        <p class="form-hint" *ngIf="m.payloadTruncated">El cuerpo se muestra truncado ({{ m.payloadBytes }} bytes en total).</p>
+        <p class="form-hint" *ngIf="m.binary">Contenido binario de {{ m.payloadBytes }} bytes: no se puede mostrar.</p>
+        <p class="form-hint" *ngIf="m.payloadTruncated">El contenido se muestra recortado; el mensaje completo pesa {{ m.payloadBytes }} bytes.</p>
       </div>
 
       <div class="modal-actions">

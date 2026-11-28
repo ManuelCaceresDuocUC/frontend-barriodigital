@@ -1,16 +1,6 @@
 /* Reportes. Botones, avisos, franja de cifras y tabla vienen de styles.scss. */
 .reports-page { max-width: 1100px; margin: 0 auto; }
 
-.paused-tag {
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--warn-tint);
-  color: var(--warn);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .section-title { font-size: 1.05rem; font-weight: 700; margin: 0 0 0.6rem; }
 
 .name { font-weight: 600; }

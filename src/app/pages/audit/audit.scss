@@ -13,16 +13,6 @@
   select { min-width: 220px; font-weight: 400; }
 }
 
-.paused-tag {
-  margin-left: 0.5rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--warn-tint);
-  color: var(--warn);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .azure-table tr.clickable { cursor: pointer; }
 .azure-table tr.clickable:hover, .azure-table tr.expanded { background: var(--canvas); }
 .azure-table td { vertical-align: top; }

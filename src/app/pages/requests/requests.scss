@@ -3,18 +3,6 @@
 
 .search-input { width: 300px; max-width: 100%; }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* ---------- Verificación de documentos ---------- */
 .verify-panel {
   margin-bottom: 1rem;
@@ -29,25 +17,6 @@
 .verify-hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); }
 .verify-ok { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--ok); }
 .verify-bad { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--danger); }
-
-/* ---------- Filtros ---------- */
-.filters-bar {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-.filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 150px;
-
-  label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-}
-.btn-clear { margin-left: auto; padding-bottom: 0.55rem; }
-.filters-note { margin: -0.5rem 0 1rem; }
 
 /* ---------- Tabla ---------- */
 .col-id { width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -68,25 +37,6 @@
 }
 
 .row-actions { display: inline-flex; align-items: center; gap: 0.4rem; }
-
-/* Siguiente paso del proceso: una sola acción visible por fila */
-.btn-step {
-  min-height: 32px;
-  padding: 0 0.8rem;
-  border: 1px solid var(--brand);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--brand);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s;
-
-  &:hover:not(:disabled) { background: var(--brand-tint); }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-}
 
 .icon-btn {
   display: inline-flex;
@@ -134,66 +84,7 @@
   hr { margin: 0.3rem 0; border: none; border-top: 1px solid var(--line); }
 }
 
-/* ---------- Ventanas ---------- */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(27, 36, 48, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  z-index: 200;
-}
-
-.modal-card {
-  background: var(--surface);
-  padding: 1.5rem;
-  border-radius: var(--radius-lg);
-  width: 100%;
-  max-width: 500px;
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.1rem;
-
-  h3 { margin: 0; font-size: 1.1rem; font-weight: 700; }
-}
-
-.close-btn {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  margin: -4px -6px 0 0;
-  border: none;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
-
-  &:hover { background: var(--canvas); color: var(--ink); }
-}
-
-.form-group {
-  margin-bottom: 1rem;
-  display: flex;
-  flex-direction: column;
-
-  label { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; }
-  textarea.azure-input { resize: vertical; }
-}
-
-.form-hint { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--muted); }
-.form-error { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--danger); }
-
+/* ---------- Ventanas (base en styles.scss) ---------- */
 .requirements-box {
   margin-top: 0.6rem;
   padding: 0.6rem 0.8rem;
@@ -206,7 +97,6 @@
   strong { display: block; margin-bottom: 0.15rem; }
 }
 
-.modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
 
 /* ---------- Historial ---------- */
 .history-card { max-width: 600px; }
