@@ -208,3 +208,37 @@
   font-size: 0.9rem;
   word-break: break-word;
 }
+
+// Aviso de éxito (mismo formato que el de error, en verde)
+.alert-success {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #a7d8a2;
+  border-left: 4px solid #107c10;
+  border-radius: 4px;
+  background: #f1faf0;
+  color: #0b5a08;
+  font-size: 14px;
+}
+
+// Verificación del código de un documento PDF
+.verify-card {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  background: white;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+
+  label { font-size: 0.75rem; font-weight: 600; color: #475569; text-transform: uppercase; }
+}
+
+.verify-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+
+  .azure-input { flex: 1; }
+}
+
+.verify-ok { margin: 0.6rem 0 0; color: #0B5A08; font-size: 0.9rem; }
+.verify-bad { margin: 0.6rem 0 0; color: #A4262C; font-size: 0.9rem; }

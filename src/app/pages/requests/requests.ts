@@ -6,6 +6,8 @@ import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { CatalogService, ProcedureType } from '../../services/catalog.service';
+import { DocumentService, DocumentType, DocumentVerification } from '../../services/document.service';
+import { documentFileName, saveBlob } from '../../utils/download';
 import { environment } from '../../../environments/environment';
 import { normalizeRut, rutValidator } from '../../utils/rut';
 import { normalizeText } from '../../utils/text';
@@ -113,6 +115,14 @@ export class Requests implements OnInit {
   historyError: string | null = null;
   formError: string | null = null;
   pageError: string | null = null;
+  /** Aviso de éxito (por ejemplo, que el comprobante se descargó y se envió por correo). */
+  pageNotice: string | null = null;
+
+  // Verificación del código de un documento PDF (solo Operador y Admin)
+  verifyCode = '';
+  verifying = false;
+  verifyResult: DocumentVerification | null = null;
+  verifyError: string | null = null;
 
   private apiUrl = `${environment.apiBffUrl}/api/requests`;
 
@@ -121,6 +131,7 @@ export class Requests implements OnInit {
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
     private catalogService: CatalogService,
+    private documentService: DocumentService,
     public authService: AuthService
   ) {}
 
@@ -172,6 +183,7 @@ export class Requests implements OnInit {
 
   openModal(): void {
     this.formError = null;
+    this.pageNotice = null;
     this.requestForm.reset({ procedureId: null, description: '', citizenRut: '', citizenEmail: '' });
     this.showModal = true;
     this.loadProcedures();
@@ -350,7 +362,7 @@ export class Requests implements OnInit {
       ...(this.isStaff ? { citizenEmail: String(this.requestForm.value.citizenEmail).trim() } : {})
     };
 
-    this.http.post(this.apiUrl, payload)
+    this.http.post<{ id?: number }>(this.apiUrl, payload)
       .pipe(
         finalize(() => {
           this.isSaving = false;
@@ -358,14 +370,82 @@ export class Requests implements OnInit {
         })
       )
       .subscribe({
-        next: () => {
+        next: (created) => {
           this.closeModal();
           this.requestForm.reset({ procedureId: null, description: '', citizenRut: '', citizenEmail: '' });
+          this.announceCreated(created?.id);
           this.fetchRequests();
         },
         error: (err) => {
           console.error('Error al guardar:', err);
           this.formError = this.errorMessage(err, 'Ocurrió un error al guardar la solicitud.');
+        }
+      });
+  }
+
+  /**
+   * Tras ingresar una solicitud: el vecino recibe el comprobante en su dispositivo (descarga automática) y
+   * por correo; cuando la ingresa el personal, el comprobante va al correo del vecino y no se descarga aquí.
+   */
+  private announceCreated(id?: number): void {
+    if (this.isStaff) {
+      this.pageNotice = 'Solicitud ingresada. El comprobante se envió al correo del vecino.';
+      return;
+    }
+    this.pageNotice = 'Solicitud ingresada. Tu comprobante se descargó y también lo enviamos a tu correo.';
+    if (id) {
+      this.downloadDocument(id, 'INGRESO');
+    }
+  }
+
+  /** Descarga el comprobante (INGRESO) o el certificado (RESOLUCION) de una solicitud. */
+  downloadDocument(id: number | undefined, type: DocumentType): void {
+    if (!id) return;
+    this.pageError = null;
+    this.documentService.download(id, type).subscribe({
+      next: (blob) => saveBlob(blob, documentFileName(id, type)),
+      error: (err) => {
+        console.error('Error al descargar el documento:', err);
+        this.pageNotice = null;
+        this.pageError = this.documentErrorMessage(err);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  /** El cuerpo del error llega como Blob, así que el mensaje se decide por el código HTTP. */
+  private documentErrorMessage(err: any): string {
+    if (err?.status === 0) {
+      return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
+    }
+    if (err?.status === 409) {
+      return 'El certificado solo está disponible cuando la solicitud está resuelta.';
+    }
+    if (err?.status === 404) {
+      return 'No se encontró la solicitud.';
+    }
+    return 'No se pudo descargar el documento. Inténtalo de nuevo.';
+  }
+
+  /** Comprueba que el código de un PDF sea auténtico (lo emitió este sistema y nadie lo alteró). */
+  verifyDocument(): void {
+    const code = this.verifyCode.trim();
+    if (!code || this.verifying) return;
+    this.verifying = true;
+    this.verifyResult = null;
+    this.verifyError = null;
+    this.documentService.verify(code)
+      .pipe(
+        finalize(() => {
+          this.verifying = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (result) => (this.verifyResult = result),
+        error: (err) => {
+          console.error('Error al verificar el documento:', err);
+          this.verifyError = this.errorMessage(err, 'No se pudo verificar el documento.');
         }
       });
   }
