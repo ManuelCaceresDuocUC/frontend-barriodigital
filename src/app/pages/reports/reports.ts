@@ -1,11 +1,9 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Subscription, forkJoin, timer } from 'rxjs';
+import { Observable, Subscription, catchError, exhaustMap, forkJoin, map, of, tap, timer } from 'rxjs';
 import { Kpis, ProcedureMetric, ReportService } from '../../services/report.service';
-
-/** Cada cuántos milisegundos se refrescan las métricas. */
-const REFRESH_MS = 5000;
+import { LIVE_REFRESH_MS } from '../../utils/live-refresh';
 
 @Component({
   selector: 'app-reports',
@@ -58,35 +56,42 @@ export class Reports implements OnInit, OnDestroy {
   }
 
   refreshNow(): void {
-    this.load();
+    this.fetch().subscribe();
   }
 
   trackByName(_: number, p: ProcedureMetric): string {
     return p.actionName;
   }
 
-  /** Refresca de inmediato y luego cada REFRESH_MS; al pausar o salir de la vista se cancela. */
+  /**
+   * Refresca de inmediato y luego cada LIVE_REFRESH_MS; al pausar o salir de la vista se cancela.
+   * `exhaustMap` ignora un tick si la consulta anterior sigue en curso, así un backend lento
+   * nunca acumula peticiones.
+   */
   private startPolling(): void {
     this.polling?.unsubscribe();
-    this.polling = timer(0, REFRESH_MS).subscribe(() => this.load());
+    this.polling = timer(0, LIVE_REFRESH_MS).pipe(exhaustMap(() => this.fetch())).subscribe();
   }
 
-  private load(): void {
-    forkJoin({ kpis: this.reportService.getKpis(), procedures: this.reportService.getProcedures() }).subscribe({
-      next: ({ kpis, procedures }) => {
+  /** Consulta KPIs y métricas; los errores se muestran en pantalla y no detienen el polling. */
+  private fetch(): Observable<void> {
+    return forkJoin({ kpis: this.reportService.getKpis(), procedures: this.reportService.getProcedures() }).pipe(
+      tap(({ kpis, procedures }) => {
         this.kpis = kpis;
         this.procedures = procedures;
         this.lastUpdate = new Date();
         this.pageError = '';
         this.isLoading = false;
         this.cdr.detectChanges();
-      },
-      error: (err: HttpErrorResponse) => {
+      }),
+      map(() => undefined),
+      catchError((err: HttpErrorResponse) => {
         this.isLoading = false;
         this.pageError = this.describeError(err);
         this.cdr.detectChanges();
-      }
-    });
+        return of(undefined);
+      })
+    );
   }
 
   private describeError(err: HttpErrorResponse): string {

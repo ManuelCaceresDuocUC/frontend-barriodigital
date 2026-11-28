@@ -28,3 +28,16 @@
 
 .empty-state, .loading-state { text-align: center; padding: 1.5rem; color: #64748B; }
 .alert-error { margin: 0 0 16px; padding: 10px 14px; border: 1px solid #f1b0b7; border-left: 4px solid #d13438; border-radius: 4px; background: #fdf3f4; color: #8a1c20; font-size: 14px; }
+
+.btn-primary { background-color: #0078D4; color: white; border: none; padding: 0.65rem 1.25rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+.paused-tag { margin-left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 10px; background: #FEF3C7; color: #D97706; font-size: 0.75rem; font-weight: 600; }
+
+/* Eventos recién llegados: destello que se desvanece (corre una sola vez al insertarse la fila). */
+.azure-table tr.fresh { animation: fresh-flash 2.5s ease-out; }
+@keyframes fresh-flash {
+  from { background: #DBEAFE; }
+  to { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .azure-table tr.fresh { animation: none; }
+}
