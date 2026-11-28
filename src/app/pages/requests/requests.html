@@ -29,6 +29,31 @@
 
   <!-- Error de página (cargar solicitudes, cambiar estado: ej. 409 sin cupo) -->
   <div class="alert-error" *ngIf="pageError" role="alert">{{ pageError }}</div>
+  <div class="alert-success" *ngIf="pageNotice" role="status">{{ pageNotice }}</div>
+
+  <!-- Verificación de documentos PDF: solo el personal -->
+  <div class="verify-card" *ngIf="isStaff">
+    <label for="verify-code">Verificar documento</label>
+    <div class="verify-row">
+      <input
+        id="verify-code"
+        type="text"
+        class="azure-input"
+        placeholder="Pega el código impreso bajo el QR (BD1.…)"
+        [(ngModel)]="verifyCode"
+        (keyup.enter)="verifyDocument()">
+      <button type="button" class="btn-secondary" [disabled]="!verifyCode.trim() || verifying" (click)="verifyDocument()">
+        {{ verifying ? 'Verificando...' : 'Verificar' }}
+      </button>
+    </div>
+    <p class="verify-ok" *ngIf="verifyResult?.valid">
+      ✔ Documento auténtico: {{ verifyResult?.documentType }} · Trámite #{{ verifyResult?.requestId }}
+      · {{ verifyResult?.procedureType }} · Estado actual {{ verifyResult?.currentStatus }}
+      <span *ngIf="verifyResult?.requesterName">· {{ verifyResult?.requesterName }}</span>
+    </p>
+    <p class="verify-bad" *ngIf="verifyResult && !verifyResult.valid">✖ El código no es válido: el documento no fue emitido por este sistema o fue alterado.</p>
+    <p class="verify-bad" *ngIf="verifyError">{{ verifyError }}</p>
+  </div>
 
   <!-- Filtros -->
   <div class="filters-bar" *ngIf="requestsList.length > 0">
@@ -112,6 +137,11 @@
               {{ item.status }}
             </span>
             <button type="button" class="btn-link" (click)="openHistory(item)">Historial</button>
+            <!-- Descargas: el Cliente, las suyas; el personal, las de cualquiera. El Auditor no recibe documentos. -->
+            <ng-container *ngIf="authService.hasAnyRole(['Cliente', 'Operador', 'Admin'])">
+              <button type="button" class="btn-link" (click)="downloadDocument(item.id, 'INGRESO')">Comprobante</button>
+              <button type="button" class="btn-link" *ngIf="item.status === 'RESUELTO'" (click)="downloadDocument(item.id, 'RESOLUCION')">Certificado</button>
+            </ng-container>
           </td>
 
           <!-- Botones de transición -->
