@@ -1,23 +1,320 @@
-/* You can add global styles to this file, and also import other style files */
+/*
+ * Estilos globales de BarrioDigital.
+ *
+ * Aquí viven los tokens (color, tipografía, espacio) y las piezas que se repiten en todas las pantallas:
+ * botones, campos, alertas, etiquetas de estado, tablas y cabeceras de página. Las pantallas solo
+ * añaden lo que es propio de ellas.
+ */
+
 :root {
-  --azure-blue: #0078D4;
-  --azure-blue-hover: #106EBE;
-  --azure-navy: #002050;
-  --azure-cyan: #00BCF2;
-  --bg-main: #F8FAFC;
-  --bg-card: #FFFFFF;
-  --border-color: #E2E8F0;
-  --text-main: #0F172A;
-  --text-muted: #64748B;
-  --status-pending: #F59E0B;
-  --status-completed: #10B981;
-  --status-rejected: #EF4444;
+  /* Marca: un único azul institucional; el resto de la interfaz es neutra. */
+  --brand: #1F4E8C;
+  --brand-strong: #173F72;
+  --brand-tint: #E8EFF8;
+
+  /* Neutros */
+  --ink: #1B2430;
+  --muted: #5B6573;
+  --line: #DDE2E9;
+  --line-strong: #C5CCD6;
+  --canvas: #F5F6F8;
+  --surface: #FFFFFF;
+
+  /* Estados (texto oscuro sobre fondo suave: contraste AA) */
+  --ok: #176B43;
+  --ok-tint: #E4F3EB;
+  --warn: #7A4F00;
+  --warn-tint: #FBF0D9;
+  --danger: #B3261E;
+  --danger-tint: #FBE9E7;
+  --neutral-tint: #ECEFF3;
+
+  --radius: 6px;
+  --radius-lg: 10px;
+  --font: 'Public Sans', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Nombres anteriores, por si alguna pantalla aún los usa */
+  --azure-blue: var(--brand);
+  --azure-blue-hover: var(--brand-strong);
+  --azure-navy: var(--ink);
+  --bg-main: var(--canvas);
+  --bg-card: var(--surface);
+  --border-color: var(--line);
+  --text-main: var(--ink);
+  --text-muted: var(--muted);
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background-color: var(--bg-main);
-  color: var(--text-main);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  background-color: var(--canvas);
+  color: var(--ink);
   margin: 0;
   padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { color: var(--ink); line-height: 1.25; }
+
+/* Foco visible para quien navega con teclado */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* ---------- Cabecera de página ---------- */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.page-title { font-size: 1.5rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.page-subtitle { color: var(--muted); margin: 0.25rem 0 0; font-size: 0.9rem; }
+.header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+/* ---------- Botones ---------- */
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--brand-strong); }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.btn-secondary:hover:not(:disabled) { background: var(--canvas); }
+.btn-danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+.btn-danger:hover:not(:disabled) { background: var(--danger-tint); }
+/* Acción destructiva principal (p. ej. el botón que confirma un rechazo) */
+.btn-primary.btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-primary.btn-danger:hover:not(:disabled) { background: #8F1E18; }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Botón con aspecto de texto, para acciones secundarias dentro de una fila */
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--brand);
+  cursor: pointer;
+}
+.btn-link:hover { text-decoration: underline; }
+
+/* ---------- Campos de formulario ---------- */
+.azure-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+.azure-input::placeholder { color: #8A94A3; }
+.azure-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint); }
+
+/* ---------- Avisos ---------- */
+.alert-error, .alert-success {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid;
+  border-left-width: 4px;
+  font-size: 0.9rem;
+}
+.alert-error { background: var(--danger-tint); border-color: var(--danger); color: #7A1913; }
+.alert-success { background: var(--ok-tint); border-color: var(--ok); color: #0F4A2D; }
+
+/* ---------- Estados de una solicitud ---------- */
+.status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--neutral-tint);
+  color: #3B4655;
+}
+.status-badge.admitido { background: var(--brand-tint); color: var(--brand-strong); }
+.status-badge.en_gestion { background: #E7E9F8; color: #343E8F; }
+.status-badge.en_terreno { background: var(--warn-tint); color: var(--warn); }
+.status-badge.resuelto { background: var(--ok-tint); color: var(--ok); }
+.status-badge.rechazado { background: var(--danger-tint); color: var(--danger); }
+
+/* ---------- Franja de cifras (Inicio y Reportes) ---------- */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 2rem;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.stat {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 1.1rem 1.25rem;
+  border-right: 1px solid var(--line);
+}
+.stat:last-child { border-right: none; }
+.stat dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat dt { margin-top: 0.25rem; font-size: 0.875rem; color: var(--muted); }
+.stat.ok dd { color: var(--ok); }
+.stat.bad dd { color: var(--danger); }
+@media (max-width: 600px) {
+  .stat { border-right: none; border-bottom: 1px solid var(--line); }
+  .stat:last-child { border-bottom: none; }
+}
+
+/* ---------- Tablas ---------- */
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.azure-table { width: 100%; border-collapse: collapse; text-align: left; }
+.azure-table th {
+  padding: 0.7rem 1rem;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.azure-table td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; vertical-align: middle; }
+.azure-table tbody tr:last-child td { border-bottom: none; }
+.empty-state, .loading-state { text-align: center; padding: 2rem 1rem; color: var(--muted); }
+
+/* Texto solo para lectores de pantalla */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Filtros sobre una tabla ---------- */
+.filters-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.filter-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 150px; }
+.filter-field label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.filter-number { min-width: 130px; max-width: 150px; }
+.btn-clear { margin-left: auto; padding-bottom: 0.55rem; }
+.filters-note { margin: -0.5rem 0 1rem; }
+
+/* ---------- Acción de fila: el siguiente paso, en una sola etiqueta ---------- */
+.btn-step {
+  min-height: 32px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--brand);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+.btn-step:hover:not(:disabled) { background: var(--brand-tint); }
+.btn-step:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-step.danger { border-color: var(--danger); color: var(--danger); }
+.btn-step.danger:hover:not(:disabled) { background: var(--danger-tint); }
+
+/* ---------- Ventanas y formularios ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(27, 36, 48, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 200;
+}
+.modal-card {
+  background: var(--surface);
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+.modal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.1rem; }
+.modal-header h3 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.close-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.close-btn:hover { background: var(--canvas); color: var(--ink); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+
+.form-group { margin-bottom: 1rem; display: flex; flex-direction: column; }
+.form-group label { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem; }
+.form-group textarea.azure-input { resize: vertical; }
+.form-hint { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--muted); }
+.form-error { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--danger); }
+
+/* Aviso de pausa junto a la hora de actualización */
+.paused-tag {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
 }

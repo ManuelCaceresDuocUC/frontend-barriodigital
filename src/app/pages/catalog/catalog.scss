@@ -1,129 +1,26 @@
+/* Catálogo de trámites. Botones, campos, avisos, filtros, ventanas y tabla vienen de styles.scss. */
 .catalog-page { max-width: 1100px; margin: 0 auto; }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+.search-input { width: 260px; max-width: 100%; }
+
+.azure-table td { vertical-align: top; }
+.azure-table th.num, .azure-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.name { font-weight: 600; }
+.req-cell { max-width: 340px; white-space: pre-line; color: var(--muted); }
+.quota-full { color: var(--danger); font-weight: 600; }
+
+.row-inactive td { color: var(--muted); }
+.row-inactive .name { font-weight: 500; }
+
+.status-badge.activo { background: var(--ok-tint); color: var(--ok); }
+.status-badge.inactivo { background: var(--neutral-tint); color: #3B4655; }
+
+.col-actions { width: 1%; white-space: nowrap; text-align: right; }
+.action-buttons { display: inline-flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; justify-content: flex-end; }
+.link-danger { color: var(--danger); }
+.btn-link:disabled { opacity: 0.5; cursor: not-allowed; text-decoration: none; }
+.confirm-text { font-size: 0.85rem; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .search-input { width: 100%; }
 }
-
-.page-title { font-size: 1.5rem; color: #002050; margin: 0; }
-.page-subtitle { color: #64748B; margin: 0.2rem 0 0 0; font-size: 0.9rem; }
-
-.header-actions { display: flex; align-items: center; gap: 0.75rem; }
-.search-input { min-width: 240px; }
-
-.btn-primary {
-  background-color: #0078D4;
-  color: white;
-  border: none;
-  padding: 0.65rem 1.25rem;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-secondary {
-  background: #E2E8F0;
-  color: #334155;
-  border: none;
-  padding: 0.65rem 1.25rem;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.btn-primary:disabled,
-.btn-secondary:disabled,
-.btn-action:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.table-card {
-  background: white;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-}
-
-.azure-table { width: 100%; border-collapse: collapse; text-align: left; }
-.azure-table th { padding: 0.85rem 1rem; background: #F8FAFC; color: #475569; font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid #E2E8F0; }
-.azure-table td { padding: 1rem; border-bottom: 1px solid #E2E8F0; font-size: 0.9rem; vertical-align: top; }
-
-.row-inactive td { color: #94A3B8; }
-.row-inactive .category-pill { background: #F1F5F9; color: #64748B; }
-
-.req-cell { max-width: 320px; white-space: pre-line; }
-.quota-full { color: #DC2626; font-weight: 600; }
-
-.category-pill { background: #E0F2FE; color: #0369A1; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; }
-.status-badge { padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
-.status-badge.activo { background: #D1FAE5; color: #059669; }
-.status-badge.inactivo { background: #E2E8F0; color: #64748B; }
-
-.empty-state, .loading-state { text-align: center; padding: 2rem; color: #64748B; }
-
-.action-buttons { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-.btn-action {
-  border: none;
-  padding: 0.35rem 0.7rem;
-  border-radius: 5px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn-edit { background: #E0F2FE; color: #0369A1; }
-.btn-danger { background: #FEE2E2; color: #DC2626; }
-.confirm-text { font-size: 0.8rem; color: #475569; }
-
-/* Modal */
-.modal-backdrop {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 32, 80, 0.4);
-  display: flex; align-items: center; justify-content: center; z-index: 200;
-}
-
-.modal-card { background: white; padding: 1.75rem; border-radius: 10px; width: 100%; max-width: 500px; }
-.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-.close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
-
-.form-group { margin-bottom: 1rem; display: flex; flex-direction: column; }
-.azure-input { padding: 0.6rem; border: 1px solid #CBD5E1; border-radius: 6px; outline: none; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; }
-
-/* Avisos */
-.alert-error {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid #f1b0b7;
-  border-left: 4px solid #d13438;
-  border-radius: 4px;
-  background: #fdf3f4;
-  color: #8a1c20;
-  font-size: 14px;
-}
-
-.form-hint { margin: 6px 0 0; font-size: 13px; color: #605e5c; }
-.form-error { margin: 6px 0 0; font-size: 13px; color: #a4262c; }
-
-/* Filtros */
-.filters-bar {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-  padding: 0.85rem 1rem;
-  background: white;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-}
-
-.filter-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 150px; }
-.filter-number { min-width: 130px; max-width: 150px; }
-.filter-field label { font-size: 0.75rem; font-weight: 600; color: #475569; text-transform: uppercase; }
-.btn-clear { margin-left: auto; }
-.filters-note { margin: -0.5rem 0 1rem; }

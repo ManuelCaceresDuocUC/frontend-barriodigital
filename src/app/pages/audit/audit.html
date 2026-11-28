@@ -2,18 +2,17 @@
   <header class="page-header">
     <div>
       <h1 class="page-title">Auditoría</h1>
-      <p class="page-subtitle">
-        Eventos del sistema registrados desde Kafka, del más reciente al más antiguo
-        <span *ngIf="lastUpdate"> · Última actualización: {{ lastUpdate | date:'HH:mm:ss' }}</span>
+      <p class="page-subtitle" *ngIf="lastUpdate">
+        Actualizado a las {{ lastUpdate | date:'HH:mm:ss' }}
         <span *ngIf="paused" class="paused-tag">En pausa</span>
       </p>
     </div>
     <div class="header-actions">
       <label class="filter">
-        <span>Tópico</span>
-        <select [(ngModel)]="topic" (ngModelChange)="onTopicChange()">
-          <option value="">Todos</option>
-          <option *ngFor="let t of topics" [value]="t">{{ t }}</option>
+        <span>Mostrar</span>
+        <select class="azure-input" [(ngModel)]="topic" (ngModelChange)="onTopicChange()">
+          <option value="">Todos los registros</option>
+          <option *ngFor="let t of topics" [value]="t">{{ topicLabel(t) }}</option>
         </select>
       </label>
       <button type="button" class="btn-secondary" (click)="load()">Actualizar ahora</button>
@@ -24,21 +23,21 @@
   <div class="alert-error" *ngIf="pageError" role="alert">{{ pageError }}</div>
 
   <div class="table-card">
-    <div *ngIf="isLoading" class="loading-state">Cargando eventos...</div>
+    <div *ngIf="isLoading" class="loading-state">Cargando registros…</div>
 
     <table *ngIf="!isLoading" class="azure-table">
       <thead>
         <tr>
-          <th>Fecha</th>
-          <th>Tópico</th>
-          <th>Evento</th>
+          <th>Fecha y hora</th>
+          <th>Tipo</th>
+          <th>Detalle</th>
         </tr>
       </thead>
       <tbody>
         <ng-container *ngFor="let e of events; trackBy: trackById">
           <tr class="clickable" [class.expanded]="expandedId === e.id" [class.fresh]="freshIds.has(e.id)" (click)="toggle(e)">
             <td class="nowrap">{{ e.receivedAt | date:'dd/MM/yyyy HH:mm:ss' }}</td>
-            <td><span class="topic-pill" [class.timeline]="e.topicName === 'audit.timeline'">{{ e.topicName }}</span></td>
+            <td><span class="topic-pill" [class.timeline]="e.topicName === 'audit.timeline'">{{ topicLabel(e.topicName) }}</span></td>
             <td>
               <div class="summary-title">{{ summary(e).title }}</div>
               <div class="summary-detail" *ngIf="summary(e).detail">{{ summary(e).detail }}</div>
@@ -46,7 +45,9 @@
           </tr>
           <tr *ngIf="expandedId === e.id" class="detail-row">
             <td colspan="3">
+              <div class="tech-title">Detalle técnico</div>
               <div class="meta">
+                <span>Registro: <strong>{{ e.topicName }}</strong></span>
                 <span>Partición: <strong>{{ e.partitionNumber ?? '—' }}</strong></span>
                 <span>Offset: <strong>{{ e.recordOffset ?? '—' }}</strong></span>
                 <span>Clave: <strong>{{ e.eventKey ?? '—' }}</strong></span>
@@ -57,7 +58,7 @@
           </tr>
         </ng-container>
         <tr *ngIf="events.length === 0">
-          <td colspan="3" class="empty-state">No hay eventos registrados todavía.</td>
+          <td colspan="3" class="empty-state">Todavía no hay registros.</td>
         </tr>
       </tbody>
     </table>

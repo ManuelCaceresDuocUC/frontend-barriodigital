@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -10,6 +10,7 @@ import { DocumentService, DocumentType, DocumentVerification } from '../../servi
 import { documentFileName, saveBlob } from '../../utils/download';
 import { environment } from '../../../environments/environment';
 import { normalizeRut, rutValidator } from '../../utils/rut';
+import { displayDate, statusLabel } from '../../utils/request-status';
 import { normalizeText } from '../../utils/text';
 import { Pagination } from '../../shared/pagination/pagination';
 
@@ -118,7 +119,12 @@ export class Requests implements OnInit {
   /** Aviso de éxito (por ejemplo, que el comprobante se descargó y se envió por correo). */
   pageNotice: string | null = null;
 
+  /** Menú "Más acciones" abierto: la solicitud y dónde dibujarlo (posición fija, para que la tabla no lo recorte). */
+  menuItem: RequestModel | null = null;
+  menuPos: { top?: number; bottom?: number; right: number } = { right: 0 };
+
   // Verificación del código de un documento PDF (solo Operador y Admin)
+  showVerify = false;
   verifyCode = '';
   verifying = false;
   verifyResult: DocumentVerification | null = null;
@@ -162,7 +168,12 @@ export class Requests implements OnInit {
 
   /** Columnas visibles de la tabla (para el colspan de las filas vacías). */
   get columnCount(): number {
-    return 4 + (this.canSeeRequester ? 1 : 0) + (this.isStaff ? 1 : 0);
+    return 5 + (this.canSeeRequester ? 1 : 0);
+  }
+
+  /** El Cliente solo ve sus solicitudes: el texto de la pantalla se lo dice así. */
+  get isCitizenOnly(): boolean {
+    return this.authService.hasRole('Cliente') && !this.authService.hasAnyRole(['Operador', 'Admin']);
   }
 
   get hasActiveFilters(): boolean {
@@ -389,10 +400,10 @@ export class Requests implements OnInit {
    */
   private announceCreated(id?: number): void {
     if (this.isStaff) {
-      this.pageNotice = 'Solicitud ingresada. El comprobante se envió al correo del vecino.';
+      this.pageNotice = 'Solicitud ingresada. Enviamos el comprobante al correo del vecino.';
       return;
     }
-    this.pageNotice = 'Solicitud ingresada. Tu comprobante se descargó y también lo enviamos a tu correo.';
+    this.pageNotice = 'Solicitud ingresada. Descargamos tu comprobante y también lo enviamos a tu correo.';
     if (id) {
       this.downloadDocument(id, 'INGRESO');
     }
@@ -549,7 +560,7 @@ export class Requests implements OnInit {
       },
       error: (err) => {
         console.error('Error al cancelar en terreno:', err);
-        this.cancelError = this.errorMessage(err, 'No se pudo cancelar la tarea en terreno.');
+        this.cancelError = this.errorMessage(err, 'No se pudo cancelar la visita en terreno.');
       }
     });
   }
@@ -596,7 +607,7 @@ export class Requests implements OnInit {
       },
       error: (err) => {
         console.error('Error al asignar cuadrilla:', err);
-        this.crewError = this.errorMessage(err, 'No se pudo pasar la solicitud a terreno.');
+        this.crewError = this.errorMessage(err, 'No se pudo enviar la solicitud a terreno.');
       }
     });
   }
@@ -642,9 +653,73 @@ export class Requests implements OnInit {
     this.historyError = null;
   }
 
-  /** "EN_GESTION" -> "EN GESTION" (el nombre técnico no lleva tilde; esto es solo para mostrar). */
-  statusLabel(status: string | null): string {
-    return status ? status.replace(/_/g, ' ') : 'Ingreso';
+  /** Nombre del estado tal como se muestra al usuario. */
+  statusLabel(status: string | null | undefined): string {
+    return statusLabel(status);
+  }
+
+  /** Fecha como dd/mm/aaaa hh:mm. */
+  displayDate(value: string | null | undefined): string {
+    return displayDate(value);
+  }
+
+  /** Texto del botón con el siguiente paso del proceso; vacío si la solicitud ya no tiene siguiente paso. */
+  primaryLabel(item: RequestModel): string {
+    switch (item.status) {
+      case 'INGRESADO': return 'Admitir';
+      case 'ADMITIDO': return 'Iniciar gestión';
+      case 'EN_GESTION': return 'Enviar a terreno';
+      case 'EN_TERRENO': return 'Marcar como resuelta';
+      default: return '';
+    }
+  }
+
+  /** Ejecuta el siguiente paso del proceso (el de {@link #primaryLabel}). */
+  runPrimary(item: RequestModel): void {
+    switch (item.status) {
+      case 'INGRESADO': this.updateStatus(item.id, 'ADMITIDO'); break;
+      case 'ADMITIDO': this.updateStatus(item.id, 'EN_GESTION'); break;
+      case 'EN_GESTION': this.openCrew(item); break;
+      case 'EN_TERRENO': this.updateStatus(item.id, 'RESUELTO'); break;
+    }
+  }
+
+  /** Abre o cierra el menú de la fila; se dibuja junto al botón, hacia arriba si abajo no hay espacio. */
+  toggleMenu(item: RequestModel, event: Event): void {
+    event.stopPropagation();
+    if (this.menuItem?.id === item.id) {
+      this.closeMenu();
+      return;
+    }
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const right = Math.max(8, window.innerWidth - rect.right);
+    const opensUp = window.innerHeight - rect.bottom < 240;
+    this.menuPos = opensUp
+      ? { bottom: window.innerHeight - rect.top + 4, right }
+      : { top: rect.bottom + 4, right };
+    this.menuItem = item;
+  }
+
+  @HostListener('document:click')
+  @HostListener('window:scroll')
+  @HostListener('window:resize')
+  closeMenu(): void {
+    this.menuItem = null;
+  }
+
+  /** Escape cierra el menú o la ventana que esté abierta. */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.menuItem) { this.closeMenu(); return; }
+    if (this.showModal) { this.closeModal(); return; }
+    if (this.rejectTarget) { this.closeReject(); return; }
+    if (this.crewTarget) { this.closeCrew(); return; }
+    if (this.cancelTarget) { this.closeCancel(); return; }
+    if (this.historyTarget) { this.closeHistory(); }
+  }
+
+  toggleVerify(): void {
+    this.showVerify = !this.showVerify;
   }
 
   /** Quién hizo el cambio: el personal ve nombre y correo; el vecino, solo el rol. */

@@ -1,3 +1,5 @@
+import { statusLabel } from './request-status';
+
 /** Resumen legible de un mensaje de Kafka guardado por auditoría. */
 export interface AuditSummary {
   title: string;
@@ -24,6 +26,15 @@ interface EventBody {
   crew?: Crew | null;
 }
 
+/** Nombre de cada registro de auditoría tal como se muestra al usuario. */
+export function topicLabel(topic: string): string {
+  switch (topic) {
+    case 'requests.events': return 'Movimientos de solicitudes';
+    case 'audit.timeline': return 'Acciones del personal';
+    default: return topic;
+  }
+}
+
 /** Convierte el JSON de un evento en una frase; si no se puede leer, devuelve el texto tal cual. */
 export function summarizeEvent(topic: string, payload: string): AuditSummary {
   let body: EventBody;
@@ -32,27 +43,30 @@ export function summarizeEvent(topic: string, payload: string): AuditSummary {
   } catch {
     return { title: 'Mensaje no interpretable' };
   }
-  const id = body.requestId != null ? `Trámite #${body.requestId}` : 'Trámite';
+  const request = body.requestId != null ? `la solicitud N° ${body.requestId}` : 'una solicitud';
 
   if (topic === 'audit.timeline') {
-    const who = body.actorName ? `${body.actorName}${body.actorRole ? ` (${body.actorRole})` : ''}` : 'personal municipal';
+    const who = body.actorName ? `${body.actorName}${body.actorRole ? ` (${body.actorRole})` : ''}` : 'El personal municipal';
     const details: string[] = [];
     if (body.reason) details.push(`Motivo: ${body.reason}`);
     if (body.crew?.name) {
-      details.push(`Cuadrilla: ${body.crew.name}${body.crew.vehiclePlate ? ` · patente ${body.crew.vehiclePlate}` : ''}`);
+      details.push(`Cuadrilla: ${body.crew.name}${body.crew.vehiclePlate ? `, patente ${body.crew.vehiclePlate}` : ''}`);
     }
     return {
-      title: `${id}: ${body.fromStatus ?? 'nuevo'} → ${body.toStatus ?? '?'} por ${who}`,
+      title: body.fromStatus
+        ? `${who} pasó ${request} de ${statusLabel(body.fromStatus).toLowerCase()} a ${statusLabel(body.toStatus).toLowerCase()}`
+        : `${who} ingresó ${request}`,
       detail: details.length ? details.join(' · ') : undefined
     };
   }
 
+  const typeDetail = body.procedureType ? `Trámite: ${body.procedureType}` : undefined;
   if (body.eventType === 'REQUEST_CREATED') {
-    return { title: `${id} ingresado`, detail: body.procedureType ? `Tipo: ${body.procedureType}` : undefined };
+    return { title: `Se ingresó ${request}`, detail: typeDetail };
   }
   return {
-    title: `${id}: ${body.previousStatus ?? 'nuevo'} → ${body.status ?? '?'}`,
-    detail: body.procedureType ? `Tipo: ${body.procedureType}` : undefined
+    title: `Cambió el estado de ${request}: ${statusLabel(body.previousStatus ?? null)} → ${statusLabel(body.status)}`,
+    detail: typeDetail
   };
 }
 

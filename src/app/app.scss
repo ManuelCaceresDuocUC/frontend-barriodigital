@@ -1,15 +1,15 @@
+/* Estructura general: menú lateral fijo a la izquierda y contenido a la derecha. */
 .app-layout {
   display: flex;
   min-height: 100vh;
-  background-color: #F8FAFC;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  background-color: var(--canvas);
 }
 
-/* Sidebar Styling */
+/* ---------- Menú lateral ---------- */
 .sidebar {
-  width: 260px;
-  background-color: #002050; /* Azure Dark Navy */
-  color: #FFFFFF;
+  width: 240px;
+  background-color: var(--surface);
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -17,145 +17,180 @@
   bottom: 0;
   left: 0;
   z-index: 100;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
 }
 
 .sidebar-brand {
-  padding: 1.5rem 1.25rem;
+  padding: 1.25rem 1.25rem 1rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 0.65rem;
 }
 
-.brand-logo {
-  width: 38px;
-  height: 38px;
-  background-color: #0078D4; /* Azure Blue */
-  border-radius: 8px;
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 1.1rem;
-}
-
-.brand-text h2 {
-  font-size: 1.1rem;
-  margin: 0;
   font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
 }
 
-.brand-text span {
-  font-size: 0.75rem;
-  color: #94A3B8;
+.brand-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
 }
 
 .sidebar-nav {
-  padding: 1.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 2px;
   flex-grow: 1;
+  overflow-y: auto;
 }
 
 .nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 1rem;
-  color: #CBD5E1;
+  position: relative;
+  padding: 0.6rem 0.85rem;
+  color: var(--muted);
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-weight: 500;
-  font-size: 0.95rem;
-  transition: all 0.2s ease;
+  font-size: 0.925rem;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .nav-item:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #FFFFFF;
+  background-color: var(--canvas);
+  color: var(--ink);
 }
 
+/* La pantalla actual se marca con una barra lateral y texto más fuerte, no solo con color. */
 .nav-item.active {
-  background-color: #0078D4;
-  color: #FFFFFF;
+  background-color: var(--brand-tint);
+  color: var(--brand-strong);
   font-weight: 600;
 }
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--brand);
+}
 
+/* ---------- Usuario y cierre de sesión ---------- */
 .sidebar-footer {
-  padding: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-
-  .btn-logout {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.6rem 1rem;
-    background-color: rgba(220, 53, 69, 0.15);
-    color: #ff6b6b;
-    border: 1px solid rgba(220, 53, 69, 0.3);
-    border-radius: 6px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-
-    &:hover {
-      background-color: #dc3545;
-      color: #ffffff;
-      border-color: #dc3545;
-    }
-
-    .logout-icon {
-      font-size: 1rem;
-    }
-  }
 }
 
 .user-profile {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .avatar {
-  width: 36px;
-  height: 36px;
+  flex: none;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background-color: #00BCF2;
-  color: #002050;
+  background-color: var(--brand-tint);
+  color: var(--brand-strong);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .user-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .user-name {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-role {
-  font-size: 0.725rem;
-  color: #94A3B8;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
-/* Main Content Wrapper */
+.btn-logout {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.btn-logout:hover { color: var(--danger); text-decoration: underline; }
+
+/* ---------- Contenido ---------- */
 .main-content {
-  margin-left: 260px;
+  margin-left: 240px;
   flex-grow: 1;
-  padding: 2rem;
+  padding: 2rem 2.5rem;
   min-width: 0;
+}
+
+/* En pantallas angostas el menú pasa arriba, en una sola fila que se desplaza. */
+@media (max-width: 900px) {
+  .app-layout { flex-direction: column; }
+  .sidebar {
+    position: static;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .sidebar-brand { padding: 0.75rem 1rem; }
+  .sidebar-nav {
+    order: 3;
+    flex-direction: row;
+    width: 100%;
+    padding: 0 0.75rem 0.5rem;
+    overflow-x: auto;
+    flex-grow: 0;
+  }
+  .nav-item { white-space: nowrap; }
+  .nav-item.active::before { display: none; }
+  .sidebar-footer {
+    margin-left: auto;
+    border-top: none;
+    flex-direction: row;
+    align-items: center;
+    padding: 0.5rem 1rem;
+  }
+  .user-info { display: none; }
+  .btn-logout { align-self: center; }
+  .main-content { margin-left: 0; padding: 1.25rem 1rem; }
 }

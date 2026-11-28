@@ -1,59 +1,58 @@
 <div class="requests-page">
   <header class="page-header">
-    <div>
-      <h1 class="page-title">
-        {{ authService.hasRole('Cliente') && !authService.hasAnyRole(['Operador', 'Admin']) ? 'Mis Solicitudes' : 'Gestión Municipal de Solicitudes' }}
-      </h1>
-      <p class="page-subtitle">
-        {{ authService.hasRole('Cliente') && !authService.hasAnyRole(['Operador', 'Admin']) ? 'Historial de tus trámites e incidencias ingresadas' : 'Listado general de requerimientos ciudadanos' }}
-      </p>
-    </div>
+    <h1 class="page-title">{{ isCitizenOnly ? 'Mis solicitudes' : 'Solicitudes' }}</h1>
     <div class="header-actions">
       <input
-        type="text"
+        type="search"
         class="azure-input search-input"
-        placeholder="Buscar por N°, descripción o solicitante..."
+        [placeholder]="canSeeRequester ? 'Buscar por número, descripción o solicitante' : 'Buscar por número o descripción'"
         aria-label="Buscar solicitudes"
         [(ngModel)]="searchTerm"
         (ngModelChange)="onFilterChange()">
-
-      <!-- Visible para Clientes (Vecinos), Operadores y Admins -->
+      <button *ngIf="isStaff" type="button" class="btn-secondary" [attr.aria-expanded]="showVerify" (click)="toggleVerify()">
+        Verificar documento
+      </button>
       <button
         *ngIf="authService.hasAnyRole(['Cliente', 'Operador', 'Admin'])"
+        type="button"
         (click)="openModal()"
         class="btn-primary">
-        + Nueva Solicitud
+        Nueva solicitud
       </button>
     </div>
   </header>
 
-  <!-- Error de página (cargar solicitudes, cambiar estado: ej. 409 sin cupo) -->
   <div class="alert-error" *ngIf="pageError" role="alert">{{ pageError }}</div>
   <div class="alert-success" *ngIf="pageNotice" role="status">{{ pageNotice }}</div>
 
   <!-- Verificación de documentos PDF: solo el personal -->
-  <div class="verify-card" *ngIf="isStaff">
-    <label for="verify-code">Verificar documento</label>
+  <section class="verify-panel" *ngIf="isStaff && showVerify" aria-label="Verificar documento">
+    <label for="verify-code">Código del documento</label>
     <div class="verify-row">
       <input
         id="verify-code"
         type="text"
         class="azure-input"
-        placeholder="Pega el código impreso bajo el QR (BD1.…)"
+        placeholder="BD1.…"
+        autocomplete="off"
         [(ngModel)]="verifyCode"
         (keyup.enter)="verifyDocument()">
       <button type="button" class="btn-secondary" [disabled]="!verifyCode.trim() || verifying" (click)="verifyDocument()">
-        {{ verifying ? 'Verificando...' : 'Verificar' }}
+        {{ verifying ? 'Verificando…' : 'Verificar' }}
       </button>
     </div>
-    <p class="verify-ok" *ngIf="verifyResult?.valid">
-      ✔ Documento auténtico: {{ verifyResult?.documentType }} · Trámite #{{ verifyResult?.requestId }}
-      · {{ verifyResult?.procedureType }} · Estado actual {{ verifyResult?.currentStatus }}
-      <span *ngIf="verifyResult?.requesterName">· {{ verifyResult?.requesterName }}</span>
+    <p class="verify-hint">Está impreso bajo el código QR del PDF.</p>
+    <p class="verify-ok" *ngIf="verifyResult?.valid" role="status">
+      <strong>Documento auténtico.</strong>
+      {{ verifyResult?.documentType }}, solicitud N° {{ verifyResult?.requestId }}, {{ verifyResult?.procedureType }}.
+      Estado actual: {{ statusLabel(verifyResult?.currentStatus) }}.
+      <span *ngIf="verifyResult?.requesterName">Solicitante: {{ verifyResult?.requesterName }}.</span>
     </p>
-    <p class="verify-bad" *ngIf="verifyResult && !verifyResult.valid">✖ El código no es válido: el documento no fue emitido por este sistema o fue alterado.</p>
-    <p class="verify-bad" *ngIf="verifyError">{{ verifyError }}</p>
-  </div>
+    <p class="verify-bad" *ngIf="verifyResult && !verifyResult.valid" role="alert">
+      <strong>Código no válido.</strong> El documento no fue emitido por este sistema o fue modificado.
+    </p>
+    <p class="verify-bad" *ngIf="verifyError" role="alert">{{ verifyError }}</p>
+  </section>
 
   <!-- Filtros -->
   <div class="filters-bar" *ngIf="requestsList.length > 0">
@@ -61,7 +60,7 @@
       <label for="filter-status">Estado</label>
       <select id="filter-status" class="azure-input" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
         <option value="">Todos</option>
-        <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+        <option *ngFor="let s of statusOptions" [value]="s">{{ statusLabel(s) }}</option>
       </select>
     </div>
 
@@ -92,115 +91,70 @@
       <input id="filter-to" type="date" class="azure-input" [(ngModel)]="dateTo" (ngModelChange)="onFilterChange()" [attr.min]="dateFrom || null">
     </div>
 
-    <button type="button" class="btn-secondary btn-clear" [disabled]="!hasActiveFilters" (click)="clearFilters()">
-      Limpiar filtros
-    </button>
+    <button type="button" class="btn-link btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">Limpiar filtros</button>
   </div>
-  <p class="form-error filters-note" *ngIf="dateRangeInvalid">La fecha "Desde" no puede ser posterior a "Hasta".</p>
+  <p class="form-error filters-note" *ngIf="dateRangeInvalid">La fecha «Desde» no puede ser posterior a «Hasta».</p>
 
-  <!-- Tabla de Solicitudes -->
+  <!-- Tabla de solicitudes -->
   <div class="table-card">
-    <div *ngIf="isLoading" class="loading-state">
-      Obteniendo datos desde API Gateway...
-    </div>
+    <div *ngIf="isLoading" class="loading-state">Cargando solicitudes…</div>
 
     <table *ngIf="!isLoading" class="azure-table">
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Tipo / Categoría</th>
-          <th>Descripción</th>
-          <!-- Columna Solicitante (Visible para Operadores, Admins y Auditores) -->
-          <th *ngIf="authService.hasAnyRole(['Operador', 'Admin', 'Auditor'])">Solicitante / Vecino</th>
-          <th>Fecha Creación</th>
+          <th class="col-id">N°</th>
+          <th>Trámite</th>
+          <th *ngIf="canSeeRequester" class="col-user">Solicitante</th>
+          <th>Fecha</th>
           <th>Estado</th>
-          <!-- Acciones para Operador y Admin -->
-          <th *ngIf="authService.hasAnyRole(['Operador', 'Admin'])">Acciones</th>
+          <th class="col-actions"><span class="visually-hidden">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let item of pagedRequests; trackBy: trackById">
-          <td class="font-mono">#{{ item.id }}</td>
+          <td class="col-id">{{ item.id }}</td>
+          <td class="col-main">
+            <div class="req-title">{{ item.type || 'Sin tipo' }}</div>
+            <div class="req-desc">{{ item.description }}</div>
+          </td>
+          <td *ngIf="canSeeRequester" class="col-user">{{ item.userEmail || 'Vecino registrado' }}</td>
+          <td class="col-date">{{ displayDate(item.createdAt) }}</td>
           <td>
-            <span class="category-pill">{{ item.type || 'Sin Tipo' }}</span>
+            <span class="status-badge" [ngClass]="item.status?.toLowerCase() || 'ingresado'">{{ statusLabel(item.status) }}</span>
           </td>
-          <td>{{ item.description || 'Sin Descripción' }}</td>
-          
-          <!-- Datos del Solicitante -->
-          <td *ngIf="authService.hasAnyRole(['Operador', 'Admin', 'Auditor'])" class="user-cell">
-            <span class="user-email-tag">{{ item.userEmail || item.userId || 'Vecino Registrado' }}</span>
-          </td>
-
-          <td>{{ item.createdAt }}</td>
-          <td>
-            <span class="status-badge" [ngClass]="item.status?.toLowerCase() || 'ingresado'">
-              {{ item.status }}
-            </span>
-            <button type="button" class="btn-link" (click)="openHistory(item)">Historial</button>
-            <!-- Descargas: el Cliente, las suyas; el personal, las de cualquiera. El Auditor no recibe documentos. -->
-            <ng-container *ngIf="authService.hasAnyRole(['Cliente', 'Operador', 'Admin'])">
-              <button type="button" class="btn-link" (click)="downloadDocument(item.id, 'INGRESO')">Comprobante</button>
-              <button type="button" class="btn-link" *ngIf="item.status === 'RESUELTO'" (click)="downloadDocument(item.id, 'RESOLUCION')">Certificado</button>
-            </ng-container>
-          </td>
-
-          <!-- Botones de transición -->
-          <td *ngIf="authService.hasAnyRole(['Operador', 'Admin'])">
-            <div class="action-buttons">
-              <button 
-                *ngIf="item.status === 'INGRESADO'" 
-                (click)="updateStatus(item.id, 'ADMITIDO')" 
+          <td class="col-actions">
+            <div class="row-actions">
+              <!-- Operador y Admin: solo el siguiente paso del proceso; lo demás está en «Más acciones» -->
+              <button
+                *ngIf="isStaff && primaryLabel(item)"
+                type="button"
+                class="btn-step"
                 [disabled]="isUpdating"
-                class="btn-action btn-admit">
-                Admitir
+                (click)="runPrimary(item)">
+                {{ primaryLabel(item) }}
               </button>
-
-              <button 
-                *ngIf="item.status === 'ADMITIDO'" 
-                (click)="updateStatus(item.id, 'EN_GESTION')" 
-                [disabled]="isUpdating"
-                class="btn-action btn-manage">
-                Gestionar
-              </button>
-
-              <button 
-                *ngIf="item.status === 'EN_GESTION'" 
-                (click)="openCrew(item)" 
-                [disabled]="isUpdating"
-                class="btn-action btn-terrain">
-                Pasar a Terreno
-              </button>
-
-              <button 
-                *ngIf="item.status === 'EN_TERRENO'" 
-                (click)="updateStatus(item.id, 'RESUELTO')" 
-                [disabled]="isUpdating"
-                class="btn-action btn-resolve">
-                Resolver
-              </button>
-
-              <button 
-                *ngIf="item.status === 'EN_TERRENO'" 
-                (click)="openCancel(item)" 
-                [disabled]="isUpdating"
-                class="btn-action btn-cancel">
-                Cancelar en terreno
-              </button>
-
-              <button 
-                *ngIf="canReject(item)" 
-                (click)="openReject(item)" 
-                [disabled]="isUpdating"
-                class="btn-action btn-reject">
-                Rechazar
+              <button
+                type="button"
+                class="icon-btn"
+                aria-label="Más acciones"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="menuItem?.id === item.id"
+                (click)="toggleMenu(item, $event)">
+                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <circle cx="4" cy="9" r="1.6" fill="currentColor"/>
+                  <circle cx="9" cy="9" r="1.6" fill="currentColor"/>
+                  <circle cx="14" cy="9" r="1.6" fill="currentColor"/>
+                </svg>
               </button>
             </div>
           </td>
         </tr>
-        
+
         <tr *ngIf="filteredRequests.length === 0">
           <td [attr.colspan]="columnCount" class="empty-state">
-            {{ requestsList.length === 0 ? 'No hay solicitudes registradas para mostrar.' : 'Ninguna solicitud coincide con la búsqueda o los filtros.' }}
+            <ng-container *ngIf="requestsList.length > 0">Ninguna solicitud coincide con la búsqueda o los filtros.</ng-container>
+            <ng-container *ngIf="requestsList.length === 0 && isCitizenOnly">Aún no tienes solicitudes. Usa «Nueva solicitud» para ingresar la primera.</ng-container>
+            <ng-container *ngIf="requestsList.length === 0 && !isCitizenOnly">Todavía no hay solicitudes registradas.</ng-container>
           </td>
         </tr>
       </tbody>
@@ -217,52 +171,74 @@
     </app-pagination>
   </div>
 
+  <!-- Menú «Más acciones» de la fila abierta -->
+  <div
+    class="row-menu"
+    role="menu"
+    *ngIf="menuItem as m"
+    [style.top.px]="menuPos.top"
+    [style.bottom.px]="menuPos.bottom"
+    [style.right.px]="menuPos.right"
+    (click)="$event.stopPropagation()">
+    <button type="button" role="menuitem" (click)="closeMenu(); openHistory(m)">Ver historial</button>
+    <ng-container *ngIf="authService.hasAnyRole(['Cliente', 'Operador', 'Admin'])">
+      <button type="button" role="menuitem" (click)="closeMenu(); downloadDocument(m.id, 'INGRESO')">Descargar comprobante</button>
+      <button type="button" role="menuitem" *ngIf="m.status === 'RESUELTO'" (click)="closeMenu(); downloadDocument(m.id, 'RESOLUCION')">Descargar certificado</button>
+    </ng-container>
+    <ng-container *ngIf="isStaff && (canReject(m) || m.status === 'EN_TERRENO')">
+      <hr>
+      <button type="button" role="menuitem" class="danger" *ngIf="m.status === 'EN_TERRENO'" (click)="closeMenu(); openCancel(m)">Cancelar visita en terreno</button>
+      <button type="button" role="menuitem" class="danger" *ngIf="canReject(m)" (click)="closeMenu(); openReject(m)">Rechazar solicitud</button>
+    </ng-container>
+  </div>
+
   <!-- Modal para Crear Solicitud -->
   <div class="modal-backdrop" *ngIf="showModal">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="new-title">
       <div class="modal-header">
-        <h3>Registrar Nueva Solicitud</h3>
-        <button class="close-btn" (click)="closeModal()">×</button>
+        <h3 id="new-title">Nueva solicitud</h3>
+        <button type="button" class="close-btn" (click)="closeModal()" aria-label="Cerrar">×</button>
       </div>
 
       <form [formGroup]="requestForm" (ngSubmit)="onSubmit()">
         <div class="form-group">
-          <label>Tipo de Requerimiento *</label>
-          <select formControlName="procedureId" class="azure-input">
-            <option [ngValue]="null" disabled>Selecciona una opción</option>
+          <label for="new-procedure">Tipo de trámite</label>
+          <select id="new-procedure" formControlName="procedureId" class="azure-input">
+            <option [ngValue]="null" disabled>Elige un tipo de trámite</option>
             <option *ngFor="let p of procedures" [ngValue]="p.id">{{ p.name }}</option>
           </select>
 
-          <p class="form-hint" *ngIf="proceduresLoading">Cargando tipos de trámite...</p>
+          <p class="form-hint" *ngIf="proceduresLoading">Cargando tipos de trámite…</p>
           <p class="form-error" *ngIf="proceduresError">{{ proceduresError }}</p>
           <p class="form-error" *ngIf="!proceduresLoading && !proceduresError && procedures.length === 0">
-            No hay tipos de trámite disponibles por ahora. Inténtalo más tarde.
+            Por ahora no hay tipos de trámite disponibles. Inténtalo más tarde.
           </p>
 
           <!-- Requisitos del trámite elegido -->
           <div class="requirements-box" *ngIf="selectedProcedure as proc">
-            <strong>Requisitos:</strong> {{ proc.requirements }}
+            <strong>Requisitos</strong>
+            <span>{{ proc.requirements }}</span>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Descripción *</label>
-          <textarea formControlName="description" rows="4" class="azure-input" placeholder="Detalla el motivo de la solicitud..."></textarea>
+          <label for="new-description">Descripción</label>
+          <textarea id="new-description" formControlName="description" rows="4" class="azure-input" placeholder="Cuéntanos qué necesitas y dónde"></textarea>
         </div>
 
         <!-- Solo Operador y Admin: la solicitud se ingresa a nombre de un vecino -->
         <div class="form-group" *ngIf="isStaff">
-          <label>Correo del vecino *</label>
-          <input type="email" formControlName="citizenEmail" class="azure-input" maxlength="254" autocomplete="off" placeholder="vecino@correo.cl">
-          <p class="form-hint">A este correo se enviarán las notificaciones de la solicitud.</p>
+          <label for="new-email">Correo del vecino</label>
+          <input id="new-email" type="email" formControlName="citizenEmail" class="azure-input" maxlength="254" autocomplete="off" placeholder="vecino@correo.cl">
+          <p class="form-hint">Aquí enviaremos el comprobante y los avisos de la solicitud.</p>
           <p class="form-error" *ngIf="requestForm.get('citizenEmail')?.touched && requestForm.get('citizenEmail')?.invalid">
             Ingresa un correo válido.
           </p>
         </div>
 
         <div class="form-group">
-          <label>RUT (opcional)</label>
-          <input type="text" formControlName="citizenRut" class="azure-input" maxlength="12" autocomplete="off" placeholder="12.345.678-5">
+          <label for="new-rut">RUT (opcional)</label>
+          <input id="new-rut" type="text" formControlName="citizenRut" class="azure-input" maxlength="12" autocomplete="off" placeholder="12.345.678-5">
           <p class="form-hint">Solo si necesitas un certificado. Puedes escribirlo con o sin puntos y guion.</p>
           <p class="form-error" *ngIf="requestForm.get('citizenRut')?.touched && requestForm.get('citizenRut')?.hasError('rut')">
             El RUT no es válido. Revisa el número y el dígito verificador.
@@ -274,7 +250,7 @@
         <div class="modal-actions">
           <button type="button" class="btn-secondary" (click)="closeModal()">Cancelar</button>
           <button type="submit" class="btn-primary" [disabled]="isSaving || proceduresLoading || procedures.length === 0">
-            {{ isSaving ? 'Guardando...' : 'Guardar Solicitud' }}
+            {{ isSaving ? 'Ingresando…' : 'Ingresar solicitud' }}
           </button>
         </div>
       </form>
@@ -285,20 +261,20 @@
   <div class="modal-backdrop" *ngIf="rejectTarget as target">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reject-title">
       <div class="modal-header">
-        <h3 id="reject-title">Rechazar solicitud #{{ target.id }}</h3>
+        <h3 id="reject-title">Rechazar solicitud N° {{ target.id }}</h3>
         <button class="close-btn" (click)="closeReject()" aria-label="Cerrar">×</button>
       </div>
 
       <div class="form-group">
-        <label for="reject-reason">Motivo del rechazo *</label>
+        <label for="reject-reason">Motivo del rechazo</label>
         <textarea
           id="reject-reason"
           rows="4"
           class="azure-input"
           [(ngModel)]="rejectReason"
           [attr.maxlength]="reasonMaxLength"
-          placeholder="Explica por qué se rechaza. El vecino lo recibirá por correo."></textarea>
-        <p class="form-hint">{{ rejectReason.length }} / {{ reasonMaxLength }}. El motivo queda en el historial y se envía al vecino.</p>
+          placeholder="Explica por qué se rechaza la solicitud"></textarea>
+        <p class="form-hint">El vecino recibirá este motivo por correo y quedará en el historial. {{ rejectReason.length }} de {{ reasonMaxLength }} caracteres.</p>
       </div>
 
       <div class="alert-error" *ngIf="rejectError" role="alert">{{ rejectError }}</div>
@@ -306,7 +282,7 @@
       <div class="modal-actions">
         <button type="button" class="btn-secondary" (click)="closeReject()">Cancelar</button>
         <button type="button" class="btn-primary btn-danger" [disabled]="!rejectReasonValid || isUpdating" (click)="confirmReject()">
-          {{ isUpdating ? 'Rechazando...' : 'Rechazar solicitud' }}
+          {{ isUpdating ? 'Rechazando…' : 'Rechazar solicitud' }}
         </button>
       </div>
     </div>
@@ -316,40 +292,40 @@
   <div class="modal-backdrop" *ngIf="crewTarget as target">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="crew-title">
       <div class="modal-header">
-        <h3 id="crew-title">Asignar cuadrilla a la solicitud #{{ target.id }}</h3>
+        <h3 id="crew-title">Enviar a terreno la solicitud N° {{ target.id }}</h3>
         <button class="close-btn" (click)="closeCrew()" aria-label="Cerrar">×</button>
       </div>
 
       <div class="form-group">
-        <label for="crew-name">Nombre de la cuadrilla *</label>
+        <label for="crew-name">Nombre de la cuadrilla</label>
         <input id="crew-name" type="text" class="azure-input" maxlength="100" [(ngModel)]="crew.name" />
       </div>
       <div class="form-group">
-        <label for="crew-members">Integrantes *</label>
+        <label for="crew-members">Integrantes</label>
         <textarea id="crew-members" rows="2" class="azure-input" maxlength="300" [(ngModel)]="crew.members"
-          placeholder="Nombres de quienes salen a terreno"></textarea>
+          placeholder="Nombres de quienes irán a terreno"></textarea>
       </div>
       <div class="form-group">
-        <label for="crew-plate">Patente del vehículo *</label>
+        <label for="crew-plate">Patente del vehículo</label>
         <input id="crew-plate" type="text" class="azure-input" maxlength="20" [(ngModel)]="crew.vehiclePlate" />
       </div>
       <div class="form-group">
-        <label for="crew-vehicle">Tipo de vehículo</label>
+        <label for="crew-vehicle">Tipo de vehículo (opcional)</label>
         <input id="crew-vehicle" type="text" class="azure-input" maxlength="60" [(ngModel)]="crew.vehicleType"
           placeholder="Camioneta, camión, etc." />
       </div>
       <div class="form-group">
-        <label for="crew-phone">Teléfono de contacto</label>
+        <label for="crew-phone">Teléfono de contacto (opcional)</label>
         <input id="crew-phone" type="text" class="azure-input" maxlength="30" [(ngModel)]="crew.contactPhone" />
       </div>
-      <p class="form-hint">Los datos quedan en el historial para saber quiénes fueron y con qué vehículo.</p>
+      <p class="form-hint">Estos datos quedan en el historial de la solicitud.</p>
 
       <div class="alert-error" *ngIf="crewError" role="alert">{{ crewError }}</div>
 
       <div class="modal-actions">
         <button type="button" class="btn-secondary" (click)="closeCrew()">Cancelar</button>
         <button type="button" class="btn-primary" [disabled]="!crewValid || isUpdating" (click)="confirmCrew()">
-          {{ isUpdating ? 'Enviando...' : 'Pasar a terreno' }}
+          {{ isUpdating ? 'Enviando…' : 'Enviar a terreno' }}
         </button>
       </div>
     </div>
@@ -359,20 +335,20 @@
   <div class="modal-backdrop" *ngIf="cancelTarget as target">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
       <div class="modal-header">
-        <h3 id="cancel-title">Cancelar en terreno la solicitud #{{ target.id }}</h3>
+        <h3 id="cancel-title">Cancelar visita en terreno de la solicitud N° {{ target.id }}</h3>
         <button class="close-btn" (click)="closeCancel()" aria-label="Cerrar">×</button>
       </div>
 
       <div class="form-group">
-        <label for="cancel-reason">Motivo informado por la cuadrilla *</label>
+        <label for="cancel-reason">Motivo informado por la cuadrilla</label>
         <textarea
           id="cancel-reason"
           rows="4"
           class="azure-input"
           [(ngModel)]="cancelReason"
           [attr.maxlength]="reasonMaxLength"
-          placeholder="Por qué la cuadrilla no pudo llevar a cabo la tarea."></textarea>
-        <p class="form-hint">{{ cancelReason.length }} / {{ reasonMaxLength }}. La solicitud vuelve a gestión para reasignarla o rechazarla. El vecino no recibe este motivo.</p>
+          placeholder="Por qué la cuadrilla no pudo hacer la tarea"></textarea>
+        <p class="form-hint">La solicitud vuelve a gestión para reasignarla o rechazarla. El vecino no recibe este motivo. {{ cancelReason.length }} de {{ reasonMaxLength }} caracteres.</p>
       </div>
 
       <div class="alert-error" *ngIf="cancelError" role="alert">{{ cancelError }}</div>
@@ -380,7 +356,7 @@
       <div class="modal-actions">
         <button type="button" class="btn-secondary" (click)="closeCancel()">Volver</button>
         <button type="button" class="btn-primary btn-danger" [disabled]="!cancelReasonValid || isUpdating" (click)="confirmCancel()">
-          {{ isUpdating ? 'Cancelando...' : 'Cancelar en terreno' }}
+          {{ isUpdating ? 'Cancelando…' : 'Cancelar visita' }}
         </button>
       </div>
     </div>
@@ -390,26 +366,26 @@
   <div class="modal-backdrop" *ngIf="historyTarget as target">
     <div class="modal-card history-card" role="dialog" aria-modal="true" aria-labelledby="history-title">
       <div class="modal-header">
-        <h3 id="history-title">Historial de la solicitud #{{ target.id }}</h3>
+        <h3 id="history-title">Historial de la solicitud N° {{ target.id }}</h3>
         <button class="close-btn" (click)="closeHistory()" aria-label="Cerrar">×</button>
       </div>
 
-      <p class="loading-state" *ngIf="historyLoading">Cargando historial...</p>
+      <p class="loading-state" *ngIf="historyLoading">Cargando historial…</p>
       <div class="alert-error" *ngIf="historyError" role="alert">{{ historyError }}</div>
 
       <p class="empty-state" *ngIf="!historyLoading && !historyError && historyItems.length === 0">
-        Esta solicitud no tiene cambios registrados (es anterior al registro de historial).
+        Esta solicitud no tiene cambios registrados.
       </p>
 
       <ol class="timeline" *ngIf="historyItems.length > 0">
         <li *ngFor="let change of historyItems" class="timeline-item">
           <div class="timeline-head">
             <span class="status-badge" [ngClass]="change.toStatus.toLowerCase()">{{ statusLabel(change.toStatus) }}</span>
-            <span class="timeline-from" *ngIf="change.fromStatus">desde {{ statusLabel(change.fromStatus) }}</span>
+            <span class="timeline-from" *ngIf="change.fromStatus">desde {{ statusLabel(change.fromStatus).toLowerCase() }}</span>
           </div>
-          <div class="timeline-meta">{{ change.changedAt }} · {{ changedByLabel(change) }}</div>
-          <div class="timeline-crew" *ngIf="crewSummary(change)"><strong>Cuadrilla:</strong> {{ crewSummary(change) }}</div>
-          <div class="timeline-reason" *ngIf="change.reason"><strong>Motivo:</strong> {{ change.reason }}</div>
+          <div class="timeline-meta">{{ displayDate(change.changedAt) }} · {{ changedByLabel(change) }}</div>
+          <div class="timeline-crew" *ngIf="crewSummary(change)"><strong>Cuadrilla</strong> {{ crewSummary(change) }}</div>
+          <div class="timeline-reason" *ngIf="change.reason"><strong>Motivo</strong> {{ change.reason }}</div>
         </li>
       </ol>
 

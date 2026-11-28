@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Observable, Subscription, catchError, exhaustMap, map, of, tap, timer } from 'rxjs';
 import { Pagination } from '../../shared/pagination/pagination';
 import { AUDIT_TOPICS, AuditEvent, AuditPage, AuditService } from '../../services/audit.service';
-import { AuditSummary, prettyJson, summarizeEvent } from '../../utils/audit-event';
+import { AuditSummary, prettyJson, summarizeEvent, topicLabel } from '../../utils/audit-event';
 import { LIVE_REFRESH_MS } from '../../utils/live-refresh';
 
 @Component({
@@ -72,6 +72,10 @@ export class Audit implements OnInit, OnDestroy {
 
   toggle(event: AuditEvent): void {
     this.expandedId = this.expandedId === event.id ? null : event.id;
+  }
+
+  topicLabel(topic: string): string {
+    return topicLabel(topic);
   }
 
   summary(event: AuditEvent): AuditSummary {
