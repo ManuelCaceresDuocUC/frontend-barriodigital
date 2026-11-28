@@ -18,7 +18,7 @@
 
   <ng-container *ngIf="!isLoading && !loadError">
     <dl class="stats">
-      <div class="stat" *ngFor="let stat of stats">
+      <div class="stat" *ngFor="let stat of stats" [ngClass]="stat.tone">
         <dd>{{ stat.value }}</dd>
         <dt>{{ stat.label }}</dt>
       </div>

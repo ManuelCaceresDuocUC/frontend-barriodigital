@@ -18,6 +18,8 @@ interface RequestSummary {
 interface Stat {
   label: string;
   value: number;
+  /** Color de la cifra: verde para lo resuelto, rojo para lo rechazado. */
+  tone?: 'ok' | 'bad';
 }
 
 /** Cuántas solicitudes recientes se listan. */
@@ -104,14 +106,14 @@ export class Dashboard implements OnInit {
     this.stats = this.isCitizenOnly
       ? [
           { label: 'En trámite', value: count('INGRESADO', 'ADMITIDO', 'EN_GESTION', 'EN_TERRENO') },
-          { label: 'Resueltas', value: count('RESUELTO') },
-          { label: 'Rechazadas', value: count('RECHAZADO') }
+          { label: 'Resueltas', value: count('RESUELTO'), tone: 'ok' },
+          { label: 'Rechazadas', value: count('RECHAZADO'), tone: 'bad' }
         ]
       : [
           { label: 'Por admitir', value: count('INGRESADO') },
           { label: 'En gestión', value: count('ADMITIDO', 'EN_GESTION') },
           { label: 'En terreno', value: count('EN_TERRENO') },
-          { label: 'Resueltas', value: count('RESUELTO') }
+          { label: 'Resueltas', value: count('RESUELTO'), tone: 'ok' }
         ];
     // Los ids crecen con cada ingreso, así que el mayor es el más reciente.
     this.recent = [...requests].sort((a, b) => b.id - a.id).slice(0, RECENT_COUNT);

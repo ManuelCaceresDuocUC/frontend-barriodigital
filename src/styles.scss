@@ -166,6 +166,33 @@ h1, h2, h3 { color: var(--ink); line-height: 1.25; }
 .status-badge.resuelto { background: var(--ok-tint); color: var(--ok); }
 .status-badge.rechazado { background: var(--danger-tint); color: var(--danger); }
 
+/* ---------- Franja de cifras (Inicio y Reportes) ---------- */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 2rem;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.stat {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 1.1rem 1.25rem;
+  border-right: 1px solid var(--line);
+}
+.stat:last-child { border-right: none; }
+.stat dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat dt { margin-top: 0.25rem; font-size: 0.875rem; color: var(--muted); }
+.stat.ok dd { color: var(--ok); }
+.stat.bad dd { color: var(--danger); }
+@media (max-width: 600px) {
+  .stat { border-right: none; border-bottom: 1px solid var(--line); }
+  .stat:last-child { border-bottom: none; }
+}
+
 /* ---------- Tablas ---------- */
 .table-card {
   background: var(--surface);

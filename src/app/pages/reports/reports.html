@@ -1,10 +1,9 @@
 <div class="reports-page">
   <header class="page-header">
     <div>
-      <h1 class="page-title">Reportería / KPIs</h1>
-      <p class="page-subtitle">
-        Métricas en tiempo real calculadas desde los eventos de Kafka
-        <span *ngIf="lastUpdate"> · Última actualización: {{ lastUpdate | date:'HH:mm:ss' }}</span>
+      <h1 class="page-title">Reportes</h1>
+      <p class="page-subtitle" *ngIf="lastUpdate">
+        Actualizado a las {{ lastUpdate | date:'HH:mm:ss' }}
         <span *ngIf="paused" class="paused-tag">En pausa</span>
       </p>
     </div>
@@ -15,31 +14,31 @@
   </header>
 
   <div class="alert-error" *ngIf="pageError" role="alert">{{ pageError }}</div>
-  <div class="loading-state" *ngIf="isLoading">Obteniendo métricas...</div>
+  <p class="loading-state" *ngIf="isLoading">Cargando reportes…</p>
 
   <ng-container *ngIf="!isLoading">
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Trámites ingresados</span>
-        <span class="kpi-value">{{ kpis.totalRequests }}</span>
+    <dl class="stats">
+      <div class="stat">
+        <dd>{{ kpis.totalRequests }}</dd>
+        <dt>Solicitudes ingresadas</dt>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Resueltos</span>
-        <span class="kpi-value kpi-success">{{ kpis.totalSuccess }}</span>
+      <div class="stat ok">
+        <dd>{{ kpis.totalSuccess }}</dd>
+        <dt>Resueltas</dt>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Rechazados</span>
-        <span class="kpi-value kpi-danger">{{ kpis.totalFailed }}</span>
+      <div class="stat bad">
+        <dd>{{ kpis.totalFailed }}</dd>
+        <dt>Rechazadas</dt>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">En proceso</span>
-        <span class="kpi-value">{{ inProgress }}</span>
+      <div class="stat">
+        <dd>{{ inProgress }}</dd>
+        <dt>En proceso</dt>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Tasa de resolución</span>
-        <span class="kpi-value">{{ resolutionRate }}%</span>
+      <div class="stat">
+        <dd>{{ resolutionRate }}%</dd>
+        <dt>Tasa de resolución</dt>
       </div>
-    </section>
+    </dl>
 
     <h2 class="section-title">Por tipo de trámite</h2>
     <div class="table-card">
@@ -47,20 +46,20 @@
         <thead>
           <tr>
             <th>Tipo de trámite</th>
-            <th>Ingresados</th>
-            <th>Resueltos</th>
-            <th>Rechazados</th>
+            <th class="num">Ingresadas</th>
+            <th class="num">Resueltas</th>
+            <th class="num">Rechazadas</th>
             <th class="bar-col">Resolución</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let p of procedures; trackBy: trackByName">
-            <td>{{ p.actionName }}</td>
-            <td><strong>{{ p.totalRequests }}</strong></td>
-            <td class="kpi-success">{{ p.successCount }}</td>
-            <td class="kpi-danger">{{ p.failedCount }}</td>
+            <td class="name">{{ p.actionName }}</td>
+            <td class="num">{{ p.totalRequests }}</td>
+            <td class="num ok">{{ p.successCount }}</td>
+            <td class="num bad">{{ p.failedCount }}</td>
             <td class="bar-col">
-              <div class="bar" [attr.aria-label]="percent(p.successCount, p.totalRequests) + '% resueltos'">
+              <div class="bar" role="img" [attr.aria-label]="percent(p.successCount, p.totalRequests) + '% resueltas'">
                 <div class="bar-ok" [style.width.%]="percent(p.successCount, p.totalRequests)"></div>
                 <div class="bar-fail" [style.width.%]="percent(p.failedCount, p.totalRequests)"></div>
               </div>
@@ -68,7 +67,7 @@
             </td>
           </tr>
           <tr *ngIf="procedures.length === 0">
-            <td colspan="5" class="empty-state">Aún no hay trámites registrados en Kafka.</td>
+            <td colspan="5" class="empty-state">Todavía no hay solicitudes registradas.</td>
           </tr>
         </tbody>
       </table>

@@ -1,29 +1,5 @@
 .dashboard-page { max-width: 960px; margin: 0 auto; }
 
-/* Cifras en una fila separada por líneas finas, sin tarjetas */
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 0 2rem;
-  padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-}
-
-.stat {
-  flex: 1 1 140px;
-  display: flex;
-  flex-direction: column-reverse;
-  padding: 1.1rem 1.25rem;
-  border-right: 1px solid var(--line);
-
-  &:last-child { border-right: none; }
-
-  dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  dt { margin-top: 0.25rem; font-size: 0.875rem; color: var(--muted); }
-}
-
 .recent-head {
   display: flex;
   justify-content: space-between;
@@ -36,7 +12,3 @@
 .col-id { width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .col-date { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .req-title { font-weight: 600; }
-
-@media (max-width: 600px) {
-  .stat { border-right: none; border-bottom: 1px solid var(--line); &:last-child { border-bottom: none; } }
-}
