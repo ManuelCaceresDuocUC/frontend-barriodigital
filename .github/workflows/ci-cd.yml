@@ -3,8 +3,8 @@ name: CI/CD
 on:
   push:
     branches: [main]
+  # Cualquier PR (también los apilados sobre otra rama) compila antes de revisarse.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
