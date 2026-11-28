@@ -1,49 +1,58 @@
 <div class="dashboard-page">
-  <!-- Banner de Bienvenida -->
-  <header class="welcome-banner">
+  <header class="page-header">
     <div>
-      <h1>Bienvenido a BarrioDigital 🏙️</h1>
-      <p>Gestión transparente de requerimientos comunales y novedades vecinales.</p>
+      <h1 class="page-title">Hola, {{ firstName }}</h1>
+      <p class="page-subtitle">{{ isCitizenOnly ? 'Así van tus solicitudes.' : 'Así está la atención de solicitudes.' }}</p>
     </div>
-    <a routerLink="/requests" class="btn-azure">+ Crear Solicitud</a>
+    <div class="header-actions" *ngIf="canCreate">
+      <a routerLink="/requests" class="btn-primary">{{ isCitizenOnly ? 'Ir a mis solicitudes' : 'Ir a solicitudes' }}</a>
+    </div>
   </header>
 
-  <!-- Sección de Noticias Comunales -->
-  <section class="section-container">
-    <div class="section-header">
-      <h2>📢 Noticias Comunales</h2>
-      <span class="badge-tag">Actualizado hoy</span>
-    </div>
+  <div class="alert-error" *ngIf="loadError" role="alert">
+    No pudimos cargar el resumen.
+    <button type="button" class="btn-link" (click)="load()">Reintentar</button>
+  </div>
 
-    <div class="news-grid">
-      <div class="news-card" *ngFor="let news of newsList">
-        <div class="news-icon">{{ news.imageIcon }}</div>
-        <div class="news-content">
-          <div class="news-meta">
-            <span class="news-category">{{ news.category }}</span>
-            <span class="news-date">{{ news.date }}</span>
-          </div>
-          <h3 class="news-title">{{ news.title }}</h3>
-          <p class="news-summary">{{ news.summary }}</p>
-        </div>
+  <p class="loading-state" *ngIf="isLoading">Cargando resumen…</p>
+
+  <ng-container *ngIf="!isLoading && !loadError">
+    <dl class="stats">
+      <div class="stat" *ngFor="let stat of stats">
+        <dd>{{ stat.value }}</dd>
+        <dt>{{ stat.label }}</dt>
       </div>
-    </div>
-  </section>
+    </dl>
 
-  <!-- Resumen de Módulos Directos -->
-  <section class="modules-grid">
-    <div class="module-card">
-      <div class="module-icon">📋</div>
-      <h3>Gestión de Solicitudes</h3>
-      <p>Revisa el estado en tiempo real de tus trámites o ingresa una nueva solicitud de mantención urbana.</p>
-      <a routerLink="/requests" class="module-link">Ir a Solicitudes →</a>
-    </div>
+    <section class="recent" aria-labelledby="recent-title">
+      <div class="recent-head">
+        <h2 id="recent-title">Solicitudes recientes</h2>
+        <a routerLink="/requests" class="btn-link" *ngIf="total > 0">Ver todas</a>
+      </div>
 
-    <div class="module-card">
-      <div class="module-icon">🗂️</div>
-      <h3>Catálogo de Servicios</h3>
-      <p>Consulta los requisitos y tiempos estimados de respuesta para cada servicio municipal.</p>
-      <a routerLink="/catalog" class="module-link">Explorar Catálogo →</a>
-    </div>
-  </section>
+      <div class="table-card">
+        <table class="azure-table" *ngIf="recent.length > 0">
+          <thead>
+            <tr>
+              <th class="col-id">N°</th>
+              <th>Trámite</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of recent; trackBy: trackById">
+              <td class="col-id">{{ item.id }}</td>
+              <td class="req-title">{{ item.type || 'Sin tipo' }}</td>
+              <td class="col-date">{{ displayDate(item.createdAt) }}</td>
+              <td><span class="status-badge" [ngClass]="item.status?.toLowerCase()">{{ statusLabel(item.status) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="empty-state" *ngIf="recent.length === 0">
+          {{ isCitizenOnly ? 'Aún no tienes solicitudes.' : 'Todavía no hay solicitudes registradas.' }}
+        </p>
+      </div>
+    </section>
+  </ng-container>
 </div>

@@ -1,16 +1,32 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { RouterModule } from '@angular/router';
+import { finalize } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../../services/auth.service';
+import { displayDate, statusLabel } from '../../utils/request-status';
 
-interface NewsItem {
+/** Lo que el resumen necesita de cada solicitud. */
+interface RequestSummary {
   id: number;
-  title: string;
-  category: string;
-  date: string;
-  summary: string;
-  imageIcon: string;
+  type: string | null;
+  status: string;
+  createdAt: string;
 }
 
+interface Stat {
+  label: string;
+  value: number;
+}
+
+/** Cuántas solicitudes recientes se listan. */
+const RECENT_COUNT = 5;
+
+/**
+ * Pantalla de inicio. Resume las solicitudes que el usuario puede ver (el backend decide cuáles: el vecino
+ * solo las suyas, el personal todas), así que no hay datos escritos a mano.
+ */
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -18,32 +34,86 @@ interface NewsItem {
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss']
 })
-export class Dashboard {
-  // Noticias Comunales
-  newsList: NewsItem[] = [
-    {
-      id: 1,
-      title: 'Corte Programado de Agua Potable por Mantención',
-      category: 'Servicios Básicos',
-      date: '28 Sep 2026',
-      summary: 'El sector norte tendrá suspensión temporal del servicio entre las 22:00 y las 06:00 hrs.',
-      imageIcon: '🚰'
-    },
-    {
-      id: 2,
-      title: 'Inauguración de la Nueva Plaza de la Infancia',
-      category: 'Comunidad',
-      date: '26 Sep 2026',
-      summary: 'Contamos con más de 1.500 m² de áreas verdes y juegos inclusivos para las familias.',
-      imageIcon: '🌳'
-    },
-    {
-      id: 3,
-      title: 'Operativo Gratuito de Vacunación de Mascotas',
-      category: 'Salud Animal',
-      date: '24 Sep 2026',
-      summary: 'Este sábado en la junta de vecinos #12 se aplicarán vacunas antirrábicas y microchips.',
-      imageIcon: '🐶'
-    }
-  ];
+export class Dashboard implements OnInit {
+  stats: Stat[] = [];
+  recent: RequestSummary[] = [];
+  total = 0;
+  isLoading = true;
+  loadError = false;
+
+  private readonly apiUrl = `${environment.apiBffUrl}/api/requests`;
+
+  constructor(
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef,
+    public authService: AuthService
+  ) {}
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  /** El vecino ve el resumen de lo suyo; Operador, Admin y Auditor ven el de toda la comuna. */
+  get isCitizenOnly(): boolean {
+    return this.authService.hasRole('Cliente') && !this.authService.hasAnyRole(['Operador', 'Admin', 'Auditor']);
+  }
+
+  get firstName(): string {
+    return this.authService.getUserName().trim().split(' ')[0];
+  }
+
+  get canCreate(): boolean {
+    return this.authService.hasAnyRole(['Cliente', 'Operador', 'Admin']);
+  }
+
+  statusLabel(status: string | null | undefined): string {
+    return statusLabel(status);
+  }
+
+  displayDate(value: string | null | undefined): string {
+    return displayDate(value);
+  }
+
+  trackById(_: number, item: RequestSummary): number {
+    return item.id;
+  }
+
+  load(): void {
+    this.isLoading = true;
+    this.loadError = false;
+    this.http.get<RequestSummary[]>(this.apiUrl)
+      .pipe(
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (data) => this.summarize(Array.isArray(data) ? data : []),
+        error: (err) => {
+          console.error('Error al cargar el resumen:', err);
+          this.loadError = true;
+        }
+      });
+  }
+
+  private summarize(requests: RequestSummary[]): void {
+    const count = (...statuses: string[]): number => requests.filter(r => statuses.includes(r.status)).length;
+
+    this.total = requests.length;
+    this.stats = this.isCitizenOnly
+      ? [
+          { label: 'En trámite', value: count('INGRESADO', 'ADMITIDO', 'EN_GESTION', 'EN_TERRENO') },
+          { label: 'Resueltas', value: count('RESUELTO') },
+          { label: 'Rechazadas', value: count('RECHAZADO') }
+        ]
+      : [
+          { label: 'Por admitir', value: count('INGRESADO') },
+          { label: 'En gestión', value: count('ADMITIDO', 'EN_GESTION') },
+          { label: 'En terreno', value: count('EN_TERRENO') },
+          { label: 'Resueltas', value: count('RESUELTO') }
+        ];
+    // Los ids crecen con cada ingreso, así que el mayor es el más reciente.
+    this.recent = [...requests].sort((a, b) => b.id - a.id).slice(0, RECENT_COUNT);
+  }
 }
