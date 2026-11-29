@@ -28,12 +28,14 @@ export const routes: Routes = [
     canActivate: [MsalGuard, roleGuard(['Cliente', 'Operador', 'Admin'])] 
   },
   
-  // Catálogo: Admin administra; Operador solo consulta
+  // Trámites: Admin los administra; Operador los ve y ajusta sus cupos. El Cliente elige el trámite
+  // al ingresar una solicitud.
   { 
-    path: 'catalog', 
+    path: 'tramites', 
     component: Catalog, 
     canActivate: [MsalGuard, roleGuard(['Admin', 'Operador'])] 
   },
+  { path: 'catalog', redirectTo: 'tramites', pathMatch: 'full' },
   
   // Reportería (KPIs): Exclusivo Admin
   { 

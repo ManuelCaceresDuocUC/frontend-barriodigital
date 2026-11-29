@@ -40,6 +40,45 @@
       </div>
     </dl>
 
+    <h2 class="section-title">Solicitudes activas ahora</h2>
+    <dl class="stats">
+      <div class="stat" *ngFor="let s of activeStatuses">
+        <dd>{{ s.count }}</dd>
+        <dt>{{ statusLabel(s.status) }}</dt>
+      </div>
+    </dl>
+
+    <div class="ops-grid">
+      <section class="ops-card" aria-labelledby="hourly-title">
+        <h2 id="hourly-title" class="section-title">Trámites por hora</h2>
+        <p class="ops-note">Ingresos de las últimas 24 horas: {{ hourlyTotal }} en total.</p>
+        <div class="hour-chart" role="img"
+             [attr.aria-label]="'Trámites ingresados por hora en las últimas 24 horas: ' + hourlyTotal + ' en total'">
+          <div class="hour-col" *ngFor="let h of hourly; let i = index; trackBy: trackByHour"
+               [title]="(h.hour | date:'HH:mm') + ': ' + h.count + (h.count === 1 ? ' solicitud' : ' solicitudes')">
+            <span class="hour-value">{{ h.count > 0 ? h.count : '' }}</span>
+            <div class="hour-bar" [style.height.%]="h.count > 0 ? (h.count / hourlyMax) * 100 : 2" [class.empty]="h.count === 0"></div>
+            <span class="hour-label">{{ showHourLabel(i) ? (h.hour | date:'HH') : '' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="ops-card" aria-labelledby="resolution-title">
+        <h2 id="resolution-title" class="section-title">Tiempo de resolución</h2>
+        <p class="ops-note">Desde el ingreso hasta que se resuelve (últimos 30 días).</p>
+        <p class="ops-figure">{{ duration(resolution.averageMinutes) }}</p>
+        <p class="ops-note" *ngIf="resolution.resolvedCount > 0">Promedio de {{ resolution.resolvedCount }} {{ resolution.resolvedCount === 1 ? 'solicitud resuelta' : 'solicitudes resueltas' }}.</p>
+        <p class="ops-note" *ngIf="resolution.resolvedCount === 0">Todavía no hay solicitudes resueltas.</p>
+
+        <ul class="resolution-list" *ngIf="resolution.byProcedure.length > 0">
+          <li *ngFor="let r of resolution.byProcedure">
+            <span class="resolution-name">{{ r.procedure }}</span>
+            <span class="resolution-time">{{ duration(r.averageMinutes) }}</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+
     <h2 class="section-title">Por tipo de trámite</h2>
     <div class="table-card">
       <table class="azure-table">
