@@ -33,6 +33,8 @@ export interface ProcedureType {
   active: boolean;
   category: string;
   fields: ProcedureField[];
+  /** Clave del icono (ver utils/procedure-icons); nulo si no tiene uno. */
+  icon: string | null;
 }
 
 /** Datos que se envían al crear o editar un tipo de trámite. */
@@ -42,6 +44,7 @@ export interface ProcedureRequest {
   dailyQuota: number;
   category: string;
   fields: ProcedureFieldRequest[];
+  icon: string | null;
 }
 
 /** Cupo de un tipo de trámite para el día de hoy. */

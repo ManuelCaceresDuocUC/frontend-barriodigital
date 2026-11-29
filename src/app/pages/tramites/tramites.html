@@ -1,0 +1,38 @@
+<div class="tramites-page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Trámites</h1>
+      <p class="page-subtitle">Elige el trámite que necesitas y completa su formulario.</p>
+    </div>
+    <div class="header-actions">
+      <input type="search" class="azure-input search-input" placeholder="Buscar un trámite" aria-label="Buscar un trámite"
+             [(ngModel)]="searchTerm" (ngModelChange)="applyFilter()">
+    </div>
+  </header>
+
+  <div class="alert-error" *ngIf="error" role="alert">
+    {{ error }}
+    <button type="button" class="btn-link" (click)="load()">Reintentar</button>
+  </div>
+
+  <p class="empty-note" *ngIf="isLoading">Cargando trámites…</p>
+
+  <p class="empty-note" *ngIf="!isLoading && !error && procedures.length === 0">
+    Por ahora no hay trámites disponibles. Inténtalo más tarde.
+  </p>
+  <p class="empty-note" *ngIf="!isLoading && procedures.length > 0 && groups.length === 0">
+    Ningún trámite coincide con «{{ searchTerm }}».
+  </p>
+
+  <section class="category" *ngFor="let group of groups" [attr.aria-label]="group.category">
+    <h2 class="category-title">{{ group.category }}</h2>
+    <ul class="tile-grid">
+      <li *ngFor="let p of group.procedures; trackBy: trackById">
+        <button type="button" class="tile" (click)="choose(p)">
+          <app-procedure-icon class="tile-icon" [name]="p.icon"></app-procedure-icon>
+          <span class="tile-name">{{ p.name }}</span>
+        </button>
+      </li>
+    </ul>
+  </section>
+</div>

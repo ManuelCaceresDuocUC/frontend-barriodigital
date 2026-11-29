@@ -1,7 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, HostListener, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
@@ -14,6 +15,7 @@ import { normalizeRut, rutValidator } from '../../utils/rut';
 import { displayDate, statusLabel } from '../../utils/request-status';
 import { normalizeText } from '../../utils/text';
 import { Pagination } from '../../shared/pagination/pagination';
+import { ProcedureIcon } from '../../shared/procedure-icon/procedure-icon';
 
 export interface RequestModel {
   id?: number;
@@ -59,7 +61,7 @@ export interface CrewForm {
 @Component({
   selector: 'app-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, Pagination],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, Pagination, ProcedureIcon],
   templateUrl: './requests.html',
   styleUrls: ['./requests.scss']
 })
@@ -88,6 +90,8 @@ export class Requests implements OnInit {
 
   isLoading = false;
   showModal = false;
+  /** El trámite se eligió en «Trámites»: el modal lo muestra fijo en vez de ofrecer la lista. */
+  lockedProcedure = false;
   requestForm!: FormGroup;
 
   // Tipos de trámite (catálogo)
@@ -147,12 +151,38 @@ export class Requests implements OnInit {
     private cdr: ChangeDetectorRef,
     private catalogService: CatalogService,
     private documentService: DocumentService,
-    public authService: AuthService
+    public authService: AuthService,
+    private router: Router,
+    @Optional() private route: ActivatedRoute | null
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.fetchRequests();
+    this.openFromTramites();
+  }
+
+  /**
+   * El vecino llega desde «Trámites» con `?nuevo=<id>`: se abre el formulario de ese trámite.
+   * El parámetro se quita de la URL para que recargar la página no vuelva a abrirlo.
+   */
+  private openFromTramites(): void {
+    const raw = this.route?.snapshot.queryParamMap.get('nuevo');
+    if (raw === null || raw === undefined) return;
+    const id = Number(raw);
+    this.router.navigate([], { queryParams: { nuevo: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (Number.isInteger(id) && id > 0) {
+      this.openModal(id);
+    }
+  }
+
+  /** El vecino ingresa solicitudes desde «Trámites»; el personal, desde el formulario de esta pantalla. */
+  onNewRequest(): void {
+    if (this.isCitizenOnly) {
+      this.router.navigate(['/tramites']);
+    } else {
+      this.openModal();
+    }
   }
 
   initForm(): void {
@@ -223,14 +253,25 @@ export class Requests implements OnInit {
     return missingRequired(this.formFields, this.answerValues);
   }
 
-  openModal(): void {
+  /** Con `procedureId` el trámite viene elegido (desde «Trámites») y no se puede cambiar en el modal. */
+  openModal(procedureId?: number): void {
     this.formError = null;
     this.pageNotice = null;
     this.answerValues = {};
     this.answersTouched = false;
     this.requestForm.reset({ procedureId: null, description: '', citizenRut: '', citizenEmail: '' });
+    this.lockedProcedure = procedureId !== undefined;
     this.showModal = true;
-    this.loadProcedures();
+    this.loadProcedures(procedureId);
+  }
+
+  private preselect(id: number): void {
+    if (this.procedures.some(p => p.id === id)) {
+      this.requestForm.patchValue({ procedureId: id });
+    } else {
+      this.lockedProcedure = false;
+      this.proceduresError = 'Ese trámite ya no está disponible. Elige otro de la lista.';
+    }
   }
 
   closeModal(): void {
@@ -238,7 +279,7 @@ export class Requests implements OnInit {
     this.formError = null;
   }
 
-  loadProcedures(): void {
+  loadProcedures(preselectId?: number): void {
     this.proceduresLoading = true;
     this.proceduresError = null;
 
@@ -252,6 +293,9 @@ export class Requests implements OnInit {
       .subscribe({
         next: (data) => {
           this.procedures = (Array.isArray(data) ? data : []).filter(p => p.active);
+          if (preselectId !== undefined) {
+            this.preselect(preselectId);
+          }
         },
         error: (err) => {
           console.error('Error al cargar el catálogo:', err);
