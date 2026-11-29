@@ -12,7 +12,7 @@ import { DocumentService, DocumentType, DocumentVerification } from '../../servi
 import { documentFileName, saveBlob } from '../../utils/download';
 import { environment } from '../../../environments/environment';
 import { normalizeRut, rutValidator } from '../../utils/rut';
-import { displayDate, statusLabel } from '../../utils/request-status';
+import { displayDate, statusLabel, toLocalDateTime } from '../../utils/request-status';
 import { normalizeText } from '../../utils/text';
 import { Pagination } from '../../shared/pagination/pagination';
 import { ProcedureIcon } from '../../shared/procedure-icon/procedure-icon';
@@ -327,7 +327,7 @@ export class Requests implements OnInit {
           this.requestsList = rawList.map(item => {
             let formattedDate = 'Sin Fecha';
             if (item && item.createdAt) {
-              formattedDate = String(item.createdAt).replace('T', ' ').split('.')[0];
+              formattedDate = toLocalDateTime(item.createdAt);
             }
 
             return {
@@ -725,7 +725,7 @@ export class Requests implements OnInit {
         next: (data) => {
           this.historyItems = (Array.isArray(data) ? data : []).map(change => ({
             ...change,
-            changedAt: change.changedAt ? String(change.changedAt).replace('T', ' ').split('.')[0] : ''
+            changedAt: change.changedAt ? toLocalDateTime(change.changedAt) : ''
           }));
         },
         error: (err) => {
