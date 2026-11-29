@@ -21,3 +21,26 @@
 .bar-ok { background: var(--ok); }
 .bar-fail { background: var(--danger); }
 .bar-text { margin-left: 0.5rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Panel de operaciones ---------- */
+.ops-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; margin-bottom: 2rem; }
+.ops-card { padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.ops-card .section-title { margin-bottom: 0.15rem; }
+.ops-note { margin: 0 0 0.9rem; font-size: 0.85rem; color: var(--muted); }
+.ops-figure { margin: 0.4rem 0 0.1rem; font-size: 2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+.hour-chart { display: flex; align-items: flex-end; gap: 3px; height: 170px; padding-top: 1rem; }
+.hour-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.hour-value { height: 1rem; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hour-bar { width: 100%; max-width: 22px; background: var(--brand); border-radius: 3px 3px 0 0; transition: height 0.3s; }
+.hour-bar.empty { background: var(--line); }
+.hour-label { height: 1.1rem; margin-top: 0.25rem; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.resolution-list { list-style: none; margin: 1rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.resolution-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+.resolution-name { min-width: 0; word-break: break-word; }
+.resolution-time { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .ops-grid { grid-template-columns: minmax(0, 1fr); }
+}

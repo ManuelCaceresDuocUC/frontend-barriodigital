@@ -3,12 +3,36 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+export type FieldType = 'TEXT' | 'TEXTAREA' | 'NUMBER' | 'DATE' | 'SELECT' | 'CHECKBOX';
+
+/** Un campo del formulario de un trámite, tal como lo entrega el catálogo. */
+export interface ProcedureField {
+  key: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  help: string | null;
+  options: string[];
+}
+
+/** Un campo al enviarlo al catálogo: las opciones de una lista van separadas por «|». */
+export interface ProcedureFieldRequest {
+  key: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  help: string | null;
+  options: string | null;
+}
+
 export interface ProcedureType {
   id: number;
   name: string;
   requirements: string;
   dailyQuota: number;
   active: boolean;
+  category: string;
+  fields: ProcedureField[];
 }
 
 /** Datos que se envían al crear o editar un tipo de trámite. */
@@ -16,6 +40,8 @@ export interface ProcedureRequest {
   name: string;
   requirements: string;
   dailyQuota: number;
+  category: string;
+  fields: ProcedureFieldRequest[];
 }
 
 /** Cupo de un tipo de trámite para el día de hoy. */
@@ -58,6 +84,11 @@ export class CatalogService {
   /** Solo Admin. Vuelve a ofrecer un tipo desactivado. Idempotente. */
   activate(id: number): Observable<void> {
     return this.http.put<void>(`${this.baseUrl}/${id}/activate`, null);
+  }
+
+  /** Admin y Operador: ajustan el cupo diario sin tocar el resto del trámite. */
+  updateQuota(id: number, dailyQuota: number): Observable<ProcedureType> {
+    return this.http.put<ProcedureType>(`${this.baseUrl}/${id}/quota`, { dailyQuota });
   }
 
   /** Admin y Operador. */

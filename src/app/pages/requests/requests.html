@@ -203,7 +203,7 @@
       <form [formGroup]="requestForm" (ngSubmit)="onSubmit()">
         <div class="form-group">
           <label for="new-procedure">Tipo de trámite</label>
-          <select id="new-procedure" formControlName="procedureId" class="azure-input">
+          <select id="new-procedure" formControlName="procedureId" class="azure-input" (change)="onProcedureChange()">
             <option [ngValue]="null" disabled>Elige un tipo de trámite</option>
             <option *ngFor="let p of procedures" [ngValue]="p.id">{{ p.name }}</option>
           </select>
@@ -221,10 +221,50 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="new-description">Descripción</label>
-          <textarea id="new-description" formControlName="description" rows="4" class="azure-input" placeholder="Cuéntanos qué necesitas y dónde"></textarea>
-        </div>
+        <!-- Formulario propio del trámite elegido -->
+        <ng-container *ngIf="selectedProcedure">
+          <div class="form-group" *ngFor="let f of formFields; let i = index">
+            <ng-container [ngSwitch]="f.type">
+              <label *ngSwitchCase="'CHECKBOX'" class="check-field">
+                <input type="checkbox" [name]="'a-' + f.key" [(ngModel)]="answerValues[f.key]" [ngModelOptions]="{standalone: true}">
+                <span>{{ f.label }}<span class="req-mark" *ngIf="f.required"> *</span></span>
+              </label>
+
+              <ng-container *ngSwitchDefault>
+                <label [for]="'a-' + f.key">{{ f.label }}<span class="req-mark" *ngIf="f.required"> *</span></label>
+
+                <textarea *ngIf="f.type === 'TEXTAREA'" [id]="'a-' + f.key" rows="3" maxlength="1000" class="azure-input"
+                          [(ngModel)]="answerValues[f.key]" [ngModelOptions]="{standalone: true}"></textarea>
+
+                <select *ngIf="f.type === 'SELECT'" [id]="'a-' + f.key" class="azure-input"
+                        [(ngModel)]="answerValues[f.key]" [ngModelOptions]="{standalone: true}">
+                  <option [ngValue]="undefined" disabled>Elige una opción</option>
+                  <option *ngFor="let o of f.options" [value]="o">{{ o }}</option>
+                </select>
+
+                <input *ngIf="f.type === 'NUMBER'" [id]="'a-' + f.key" type="number" min="0" step="any" class="azure-input"
+                       [(ngModel)]="answerValues[f.key]" [ngModelOptions]="{standalone: true}">
+
+                <input *ngIf="f.type === 'DATE'" [id]="'a-' + f.key" type="date" class="azure-input"
+                       [(ngModel)]="answerValues[f.key]" [ngModelOptions]="{standalone: true}">
+
+                <input *ngIf="f.type === 'TEXT'" [id]="'a-' + f.key" type="text" maxlength="200" class="azure-input"
+                       [(ngModel)]="answerValues[f.key]" [ngModelOptions]="{standalone: true}">
+              </ng-container>
+            </ng-container>
+            <p class="form-hint" *ngIf="f.help">{{ f.help }}</p>
+          </div>
+
+          <!-- Trámites anteriores a los formularios: texto libre -->
+          <div class="form-group" *ngIf="formFields.length === 0">
+            <label for="new-description">Descripción</label>
+            <textarea id="new-description" formControlName="description" rows="4" class="azure-input" placeholder="Cuéntanos qué necesitas y dónde"></textarea>
+          </div>
+
+          <p class="form-error" *ngIf="answersTouched && answersMissing.length > 0">
+            Falta completar: {{ answersMissing.join(', ') }}.
+          </p>
+        </ng-container>
 
         <!-- Solo Operador y Admin: la solicitud se ingresa a nombre de un vecino -->
         <div class="form-group" *ngIf="isStaff">
@@ -301,6 +341,12 @@
         <input id="crew-name" type="text" class="azure-input" maxlength="100" [(ngModel)]="crew.name" />
       </div>
       <div class="form-group">
+        <label for="crew-email">Correo de la cuadrilla</label>
+        <input id="crew-email" type="email" class="azure-input" maxlength="254" autocomplete="off" [(ngModel)]="crew.email"
+          placeholder="cuadrilla@municipio.cl" />
+        <p class="form-hint">Aquí llega la orden de visita con la dirección y los datos de la solicitud.</p>
+      </div>
+      <div class="form-group">
         <label for="crew-members">Integrantes</label>
         <textarea id="crew-members" rows="2" class="azure-input" maxlength="300" [(ngModel)]="crew.members"
           placeholder="Nombres de quienes irán a terreno"></textarea>
@@ -318,7 +364,7 @@
         <label for="crew-phone">Teléfono de contacto (opcional)</label>
         <input id="crew-phone" type="text" class="azure-input" maxlength="30" [(ngModel)]="crew.contactPhone" />
       </div>
-      <p class="form-hint">Estos datos quedan en el historial de la solicitud.</p>
+      <p class="form-hint">Estos datos quedan en el historial de la solicitud, como ticket de visita N° {{ target.id }}.</p>
 
       <div class="alert-error" *ngIf="crewError" role="alert">{{ crewError }}</div>
 
@@ -373,6 +419,16 @@
       <p class="loading-state" *ngIf="historyLoading">Cargando historial…</p>
       <div class="alert-error" *ngIf="historyError" role="alert">{{ historyError }}</div>
 
+      <div class="request-data" *ngIf="target.answers && target.answers.length > 0">
+        <strong>Datos de la solicitud</strong>
+        <dl>
+          <ng-container *ngFor="let a of target.answers">
+            <dt>{{ a.label }}</dt>
+            <dd>{{ a.value }}</dd>
+          </ng-container>
+        </dl>
+      </div>
+
       <p class="empty-state" *ngIf="!historyLoading && !historyError && historyItems.length === 0">
         Esta solicitud no tiene cambios registrados.
       </p>
@@ -384,7 +440,7 @@
             <span class="timeline-from" *ngIf="change.fromStatus">desde {{ statusLabel(change.fromStatus).toLowerCase() }}</span>
           </div>
           <div class="timeline-meta">{{ displayDate(change.changedAt) }} · {{ changedByLabel(change) }}</div>
-          <div class="timeline-crew" *ngIf="crewSummary(change)"><strong>Cuadrilla</strong> {{ crewSummary(change) }}</div>
+          <div class="timeline-crew" *ngIf="crewSummary(change)"><strong>Ticket de visita N° {{ target.id }}</strong> {{ crewSummary(change) }}</div>
           <div class="timeline-reason" *ngIf="change.reason"><strong>Motivo</strong> {{ change.reason }}</div>
         </li>
       </ol>

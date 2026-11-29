@@ -5,7 +5,8 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
-import { CatalogService, ProcedureType } from '../../services/catalog.service';
+import { CatalogService, ProcedureField, ProcedureType } from '../../services/catalog.service';
+import { AnswerValues, buildAnswers, missingRequired } from '../../utils/form-answers';
 import { DocumentService, DocumentType, DocumentVerification } from '../../services/document.service';
 import { documentFileName, saveBlob } from '../../utils/download';
 import { environment } from '../../../environments/environment';
@@ -18,6 +19,8 @@ export interface RequestModel {
   id?: number;
   type: string | null;
   description: string | null;
+  /** Lo que el vecino respondió en el formulario del trámite (vacío en trámites sin formulario). */
+  answers?: { key: string; label: string; value: string }[];
   status: string;
   createdAt: string;
   userId?: string | null;
@@ -49,6 +52,8 @@ export interface CrewForm {
   vehiclePlate: string;
   vehicleType: string;
   contactPhone: string;
+  /** Correo donde llega la orden de visita. */
+  email: string;
 }
 
 @Component({
@@ -109,6 +114,10 @@ export class Requests implements OnInit {
   crew: CrewForm = this.emptyCrew();
   crewError: string | null = null;
 
+  // Formulario propio del trámite elegido (respuestas por clave de campo)
+  answerValues: AnswerValues = {};
+  answersTouched = false;
+
   // Historial de cambios de estado de una solicitud
   historyTarget: RequestModel | null = null;
   historyItems: StatusChange[] = [];
@@ -149,7 +158,8 @@ export class Requests implements OnInit {
   initForm(): void {
     this.requestForm = this.fb.group({
       procedureId: [null, Validators.required],
-      description: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(255)]],
+      // Solo se usa en trámites sin formulario propio.
+      description: ['', [Validators.maxLength(255)]],
       citizenRut: ['', [rutValidator]],
       // Solo el personal lo completa; un Cliente usa el correo de su cuenta (lo toma el backend del JWT).
       citizenEmail: ['', this.isStaff ? [Validators.required, Validators.email, Validators.maxLength(254)] : []]
@@ -192,9 +202,32 @@ export class Requests implements OnInit {
     return this.procedures.find(p => p.id === id) ?? null;
   }
 
+  /** Campos del formulario del trámite elegido; vacío si el trámite no tiene (se pide una descripción). */
+  get formFields(): ProcedureField[] {
+    return this.selectedProcedure?.fields ?? [];
+  }
+
+  /** El formulario cambia con el trámite: se parte de cero para no arrastrar respuestas de otro. */
+  onProcedureChange(): void {
+    this.answerValues = {};
+    this.answersTouched = false;
+    this.formError = null;
+  }
+
+  /** Lo que falta responder en el formulario del trámite (o la descripción, en trámites sin formulario). */
+  get answersMissing(): string[] {
+    if (!this.selectedProcedure) return [];
+    if (this.formFields.length === 0) {
+      return (this.requestForm.value.description ?? '').trim().length >= 5 ? [] : ['Descripción'];
+    }
+    return missingRequired(this.formFields, this.answerValues);
+  }
+
   openModal(): void {
     this.formError = null;
     this.pageNotice = null;
+    this.answerValues = {};
+    this.answersTouched = false;
     this.requestForm.reset({ procedureId: null, description: '', citizenRut: '', citizenEmail: '' });
     this.showModal = true;
     this.loadProcedures();
@@ -257,6 +290,7 @@ export class Requests implements OnInit {
               id: item?.id ?? 0,
               type: item?.type ?? 'Sin Tipo',
               description: item?.description ?? 'Sin Descripción',
+              answers: Array.isArray(item?.answers) ? item.answers : [],
               status: item?.status ?? 'INGRESADO',
               createdAt: formattedDate,
               userId: item?.userId || item?.userEmail || item?.createdBy || null,
@@ -358,6 +392,10 @@ export class Requests implements OnInit {
       this.requestForm.markAllAsTouched();
       return;
     }
+    if (this.answersMissing.length > 0) {
+      this.answersTouched = true;
+      return;
+    }
     if (this.isSaving) return;
 
     this.isSaving = true;
@@ -368,7 +406,9 @@ export class Requests implements OnInit {
     const citizenRut = normalizeRut(this.requestForm.value.citizenRut);
     const payload = {
       procedureId: this.requestForm.value.procedureId,
-      description: this.requestForm.value.description,
+      ...(this.formFields.length > 0
+        ? { answers: buildAnswers(this.formFields, this.answerValues) }
+        : { description: String(this.requestForm.value.description).trim() }),
       ...(citizenRut ? { citizenRut } : {}),
       ...(this.isStaff ? { citizenEmail: String(this.requestForm.value.citizenEmail).trim() } : {})
     };
@@ -384,6 +424,8 @@ export class Requests implements OnInit {
         next: (created) => {
           this.closeModal();
           this.requestForm.reset({ procedureId: null, description: '', citizenRut: '', citizenEmail: '' });
+          this.answerValues = {};
+          this.answersTouched = false;
           this.announceCreated(created?.id);
           this.fetchRequests();
         },
@@ -566,7 +608,7 @@ export class Requests implements OnInit {
   }
 
   private emptyCrew(): CrewForm {
-    return { name: '', members: '', vehiclePlate: '', vehicleType: '', contactPhone: '' };
+    return { name: '', members: '', vehiclePlate: '', vehicleType: '', contactPhone: '', email: '' };
   }
 
   openCrew(item: RequestModel): void {
@@ -581,11 +623,12 @@ export class Requests implements OnInit {
     this.crewError = null;
   }
 
-  /** Nombre, integrantes y patente son obligatorios (el backend también los exige con 400). */
+  /** Nombre, integrantes, patente y correo son obligatorios (el backend también los exige con 400). */
   get crewValid(): boolean {
     return this.crew.name.trim().length > 0
       && this.crew.members.trim().length > 0
-      && this.crew.vehiclePlate.trim().length > 0;
+      && this.crew.vehiclePlate.trim().length > 0
+      && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.crew.email.trim());
   }
 
   confirmCrew(): void {
@@ -598,7 +641,8 @@ export class Requests implements OnInit {
       members: this.crew.members.trim(),
       vehiclePlate: this.crew.vehiclePlate.trim(),
       vehicleType: this.crew.vehicleType.trim(),
-      contactPhone: this.crew.contactPhone.trim()
+      contactPhone: this.crew.contactPhone.trim(),
+      email: this.crew.email.trim()
     };
     this.putStatus(target.id, { status: 'EN_TERRENO', crew }).subscribe({
       next: () => {

@@ -2,7 +2,9 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subscription, catchError, exhaustMap, forkJoin, map, of, tap, timer } from 'rxjs';
-import { Kpis, ProcedureMetric, ReportService } from '../../services/report.service';
+import { ActiveStatus, HourlyPoint, Kpis, ProcedureMetric, ReportService, ResolutionTime } from '../../services/report.service';
+import { formatDuration } from '../../utils/duration';
+import { statusLabel } from '../../utils/request-status';
 import { LIVE_REFRESH_MS } from '../../utils/live-refresh';
 
 @Component({
@@ -15,6 +17,9 @@ import { LIVE_REFRESH_MS } from '../../utils/live-refresh';
 export class Reports implements OnInit, OnDestroy {
   kpis: Kpis = { totalRequests: 0, totalSuccess: 0, totalFailed: 0 };
   procedures: ProcedureMetric[] = [];
+  hourly: HourlyPoint[] = [];
+  resolution: ResolutionTime = { resolvedCount: 0, averageMinutes: null, byProcedure: [] };
+  activeStatuses: ActiveStatus[] = [];
   isLoading = true;
   paused = false;
   lastUpdate: Date | null = null;
@@ -42,6 +47,32 @@ export class Reports implements OnInit, OnDestroy {
     return this.percent(this.kpis.totalSuccess, this.kpis.totalRequests);
   }
 
+  /** Ingresos de la hora con más movimiento; sirve de escala para las barras (mínimo 1). */
+  get hourlyMax(): number {
+    return Math.max(1, ...this.hourly.map(h => h.count));
+  }
+
+  get hourlyTotal(): number {
+    return this.hourly.reduce((sum, h) => sum + h.count, 0);
+  }
+
+  /** Solo se rotulan algunas horas, para que las etiquetas no se amontonen. */
+  showHourLabel(index: number): boolean {
+    return index % 3 === 0 || index === this.hourly.length - 1;
+  }
+
+  get activeTotal(): number {
+    return this.activeStatuses.reduce((sum, s) => sum + s.count, 0);
+  }
+
+  statusLabel(status: string): string {
+    return statusLabel(status);
+  }
+
+  duration(minutes: number | null): string {
+    return formatDuration(minutes);
+  }
+
   percent(part: number, total: number): number {
     return total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0;
   }
@@ -63,6 +94,10 @@ export class Reports implements OnInit, OnDestroy {
     return p.actionName;
   }
 
+  trackByHour(_: number, h: HourlyPoint): string {
+    return h.hour;
+  }
+
   /**
    * Refresca de inmediato y luego cada LIVE_REFRESH_MS; al pausar o salir de la vista se cancela.
    * `exhaustMap` ignora un tick si la consulta anterior sigue en curso, así un backend lento
@@ -75,10 +110,19 @@ export class Reports implements OnInit, OnDestroy {
 
   /** Consulta KPIs y métricas; los errores se muestran en pantalla y no detienen el polling. */
   private fetch(): Observable<void> {
-    return forkJoin({ kpis: this.reportService.getKpis(), procedures: this.reportService.getProcedures() }).pipe(
-      tap(({ kpis, procedures }) => {
+    return forkJoin({
+      kpis: this.reportService.getKpis(),
+      procedures: this.reportService.getProcedures(),
+      hourly: this.reportService.getHourly(24),
+      resolution: this.reportService.getResolutionTime(),
+      activeStatuses: this.reportService.getActiveStatuses()
+    }).pipe(
+      tap(({ kpis, procedures, hourly, resolution, activeStatuses }) => {
         this.kpis = kpis;
         this.procedures = procedures;
+        this.hourly = hourly;
+        this.resolution = resolution;
+        this.activeStatuses = activeStatuses;
         this.lastUpdate = new Date();
         this.pageError = '';
         this.isLoading = false;

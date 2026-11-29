@@ -1,10 +1,10 @@
 <div class="catalog-page">
   <header class="page-header">
-    <h1 class="page-title">Catálogo de trámites</h1>
+    <h1 class="page-title">Trámites</h1>
 
     <div class="header-actions">
       <input type="search" [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()" placeholder="Buscar trámite" aria-label="Buscar trámite" class="azure-input search-input">
-      <button *ngIf="isAdmin" type="button" (click)="openCreate()" class="btn-primary">Nuevo tipo de trámite</button>
+      <button *ngIf="isAdmin" type="button" (click)="openCreate()" class="btn-primary">Nuevo trámite</button>
     </div>
   </header>
 
@@ -45,7 +45,7 @@
   <p class="form-error filters-note" *ngIf="quotaRangeInvalid">El cupo mínimo no puede ser mayor que el máximo.</p>
 
   <div class="table-card">
-    <div *ngIf="isLoading" class="loading-state">Cargando catálogo…</div>
+    <div *ngIf="isLoading" class="loading-state">Cargando trámites…</div>
 
     <table *ngIf="!isLoading" class="azure-table">
       <thead>
@@ -55,12 +55,15 @@
           <th class="num">Cupo diario</th>
           <th class="num">Usado hoy</th>
           <th>Estado</th>
-          <th *ngIf="isAdmin" class="col-actions"><span class="visually-hidden">Acciones</span></th>
+          <th *ngIf="showActions" class="col-actions"><span class="visually-hidden">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let p of pagedProcedures; trackBy: trackById" [class.row-inactive]="!p.active">
-          <td class="name">{{ p.name }}</td>
+          <td>
+            <div class="name">{{ p.name }}</div>
+            <div class="cell-meta">{{ p.category }} · {{ p.fields.length }} {{ p.fields.length === 1 ? 'dato' : 'datos' }} en el formulario</div>
+          </td>
           <td class="req-cell">{{ p.requirements }}</td>
           <td class="num">{{ p.dailyQuota }}</td>
           <td class="num" [class.quota-full]="p.usedToday !== null && p.usedToday >= p.dailyQuota">
@@ -72,16 +75,18 @@
             </span>
           </td>
 
-          <td *ngIf="isAdmin" class="col-actions">
+          <td *ngIf="showActions" class="col-actions">
             <div class="action-buttons" *ngIf="pendingDeactivateId !== p.id">
-              <button type="button" class="btn-step" (click)="openEdit(p)">Editar</button>
-              <button type="button" *ngIf="p.active" class="btn-link link-danger" (click)="askDeactivate(p.id)">Desactivar</button>
-              <button type="button" *ngIf="!p.active" class="btn-link" [disabled]="activatingId !== null" (click)="activate(p.id)">
+              <button type="button" *ngIf="!isAdmin" class="btn-step" (click)="openQuota(p)">Ajustar cupo</button>
+              <button type="button" *ngIf="isAdmin" class="btn-step" (click)="openEdit(p)">Editar</button>
+              <button type="button" *ngIf="isAdmin" class="btn-link" (click)="openQuota(p)">Cupo</button>
+              <button type="button" *ngIf="isAdmin && p.active" class="btn-link link-danger" (click)="askDeactivate(p.id)">Desactivar</button>
+              <button type="button" *ngIf="isAdmin && !p.active" class="btn-link" [disabled]="activatingId !== null" (click)="activate(p.id)">
                 {{ activatingId === p.id ? 'Activando…' : 'Activar' }}
               </button>
             </div>
 
-            <div class="action-buttons" *ngIf="pendingDeactivateId === p.id">
+            <div class="action-buttons" *ngIf="isAdmin && pendingDeactivateId === p.id">
               <span class="confirm-text">¿Desactivar este trámite?</span>
               <button type="button" class="btn-step danger" [disabled]="isDeactivating" (click)="confirmDeactivate(p.id)">
                 {{ isDeactivating ? 'Desactivando…' : 'Desactivar' }}
@@ -92,8 +97,8 @@
         </tr>
 
         <tr *ngIf="filteredProcedures.length === 0">
-          <td [attr.colspan]="isAdmin ? 6 : 5" class="empty-state">
-            {{ procedures.length === 0 ? 'Todavía no hay tipos de trámite en el catálogo.' : 'Ningún trámite coincide con la búsqueda o los filtros.' }}
+          <td [attr.colspan]="showActions ? 6 : 5" class="empty-state">
+            {{ procedures.length === 0 ? 'Todavía no hay trámites.' : 'Ningún trámite coincide con la búsqueda o los filtros.' }}
           </td>
         </tr>
       </tbody>
@@ -112,9 +117,9 @@
 
   <!-- Modal crear / editar (solo Admin) -->
   <div class="modal-backdrop" *ngIf="showModal && isAdmin">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="procedure-title">
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="procedure-title">
       <div class="modal-header">
-        <h3 id="procedure-title">{{ editingId === null ? 'Nuevo tipo de trámite' : 'Editar tipo de trámite' }}</h3>
+        <h3 id="procedure-title">{{ editingId === null ? 'Nuevo trámite' : 'Editar trámite' }}</h3>
         <button type="button" class="close-btn" (click)="closeModal()" aria-label="Cerrar">×</button>
       </div>
 
@@ -123,6 +128,12 @@
           <label for="procedure-name">Nombre</label>
           <input id="procedure-name" type="text" formControlName="name" class="azure-input" [attr.maxlength]="nameMax" placeholder="Por ejemplo, Poda de árbol">
           <p class="form-error" *ngIf="form.get('name')?.touched && form.get('name')?.hasError('required')">El nombre es obligatorio.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="procedure-category">Categoría</label>
+          <input id="procedure-category" type="text" formControlName="category" class="azure-input" [attr.maxlength]="categoryMax" placeholder="Por ejemplo, Tránsito">
+          <p class="form-error" *ngIf="form.get('category')?.touched && form.get('category')?.hasError('required')">La categoría es obligatoria.</p>
         </div>
 
         <div class="form-group">
@@ -140,6 +151,49 @@
           <p class="form-error" *ngIf="form.get('dailyQuota')?.touched && form.get('dailyQuota')?.invalid">Ingresa un número entero igual o mayor que 0.</p>
         </div>
 
+        <fieldset class="fields-editor">
+          <legend>Datos que pide el trámite</legend>
+          <p class="form-hint" *ngIf="fieldDrafts.length === 0">El vecino no tendrá que completar datos. Agrega los campos que este trámite necesita.</p>
+
+          <div class="field-draft" *ngFor="let f of fieldDrafts; let i = index">
+            <div class="field-draft-row">
+              <div class="form-group grow">
+                <label [for]="'f-label-' + i">Título</label>
+                <input [id]="'f-label-' + i" type="text" class="azure-input" [(ngModel)]="f.label" [ngModelOptions]="{standalone: true}" maxlength="120" placeholder="Por ejemplo, Dirección">
+              </div>
+              <div class="form-group">
+                <label [for]="'f-type-' + i">Tipo</label>
+                <select [id]="'f-type-' + i" class="azure-input" [(ngModel)]="f.type" [ngModelOptions]="{standalone: true}">
+                  <option *ngFor="let t of fieldTypes" [value]="t.value">{{ t.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group" *ngIf="f.type === 'SELECT'">
+              <label [for]="'f-options-' + i">Opciones</label>
+              <input [id]="'f-options-' + i" type="text" class="azure-input" [(ngModel)]="f.options" [ngModelOptions]="{standalone: true}" maxlength="500" placeholder="Separadas por coma: Escombros, Ramas, Otro">
+            </div>
+
+            <div class="form-group">
+              <label [for]="'f-help-' + i">Ayuda (opcional)</label>
+              <input [id]="'f-help-' + i" type="text" class="azure-input" [(ngModel)]="f.help" [ngModelOptions]="{standalone: true}" maxlength="250" placeholder="Texto que aparece bajo el campo">
+            </div>
+
+            <div class="field-draft-actions">
+              <label class="check-inline">
+                <input type="checkbox" [(ngModel)]="f.required" [ngModelOptions]="{standalone: true}"> Obligatorio
+              </label>
+              <span class="spacer"></span>
+              <button type="button" class="btn-link" [disabled]="i === 0" (click)="moveField(i, -1)" aria-label="Subir campo">Subir</button>
+              <button type="button" class="btn-link" [disabled]="i === fieldDrafts.length - 1" (click)="moveField(i, 1)" aria-label="Bajar campo">Bajar</button>
+              <button type="button" class="btn-link link-danger" (click)="removeField(i)">Quitar</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn-secondary" (click)="addField()" [disabled]="fieldDrafts.length >= maxFields">Agregar campo</button>
+          <p class="form-hint" *ngIf="fieldDrafts.length >= maxFields">Un trámite admite hasta {{ maxFields }} campos.</p>
+        </fieldset>
+
         <div class="alert-error" *ngIf="formError" role="alert">{{ formError }}</div>
 
         <div class="modal-actions">
@@ -147,6 +201,30 @@
           <button type="submit" class="btn-primary" [disabled]="isSaving">
             {{ isSaving ? 'Guardando…' : (editingId === null ? 'Crear trámite' : 'Guardar cambios') }}
           </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ajustar cupo diario (Operador y Admin) -->
+  <div class="modal-backdrop" *ngIf="quotaEditing && canEditQuota">
+    <div class="modal-card modal-narrow" role="dialog" aria-modal="true" aria-labelledby="quota-title">
+      <div class="modal-header">
+        <h3 id="quota-title">Cupo diario</h3>
+        <button type="button" class="close-btn" (click)="closeQuota()" aria-label="Cerrar">×</button>
+      </div>
+      <p class="quota-name">{{ quotaEditing.name }}</p>
+      <form (ngSubmit)="saveQuota()">
+        <div class="form-group">
+          <label for="quota-input">Solicitudes que se pueden admitir por día</label>
+          <input id="quota-input" name="quota" type="number" min="0" step="1" class="azure-input" [(ngModel)]="quotaValue">
+          <p class="form-hint">Hoy van {{ quotaEditing.usedToday ?? 0 }} admitidas. Con 0, el trámite queda sin cupo.</p>
+          <p class="form-error" *ngIf="!quotaValid">Ingresa un número entero igual o mayor que 0.</p>
+        </div>
+        <div class="alert-error" *ngIf="quotaError" role="alert">{{ quotaError }}</div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="closeQuota()" [disabled]="isSavingQuota">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="isSavingQuota || !quotaValid">{{ isSavingQuota ? 'Guardando…' : 'Guardar cupo' }}</button>
         </div>
       </form>
     </div>

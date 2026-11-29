@@ -18,6 +18,30 @@ export interface ProcedureMetric {
   failedCount: number;
 }
 
+/** Solicitudes ingresadas en la hora que empieza en {@code hour} (ISO). */
+export interface HourlyPoint {
+  hour: string;
+  count: number;
+}
+
+export interface ProcedureResolution {
+  procedure: string;
+  resolvedCount: number;
+  averageMinutes: number;
+}
+
+/** {@code averageMinutes} es null mientras no haya solicitudes resueltas. */
+export interface ResolutionTime {
+  resolvedCount: number;
+  averageMinutes: number | null;
+  byProcedure: ProcedureResolution[];
+}
+
+export interface ActiveStatus {
+  status: string;
+  count: number;
+}
+
 /** Reportería en tiempo real (Admin) vía BFF / API Gateway. */
 @Injectable({ providedIn: 'root' })
 export class ReportService {
@@ -31,5 +55,17 @@ export class ReportService {
 
   getProcedures(): Observable<ProcedureMetric[]> {
     return this.http.get<ProcedureMetric[]>(`${this.baseUrl}/top-procedures`);
+  }
+
+  getHourly(hours = 24): Observable<HourlyPoint[]> {
+    return this.http.get<HourlyPoint[]>(`${this.baseUrl}/hourly`, { params: { hours } });
+  }
+
+  getResolutionTime(): Observable<ResolutionTime> {
+    return this.http.get<ResolutionTime>(`${this.baseUrl}/resolution-time`);
+  }
+
+  getActiveStatuses(): Observable<ActiveStatus[]> {
+    return this.http.get<ActiveStatus[]>(`${this.baseUrl}/active-statuses`);
   }
 }

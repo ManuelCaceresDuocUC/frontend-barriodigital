@@ -10,7 +10,7 @@
       <a routerLink="/requests" routerLinkActive="active" class="nav-item">
         {{ authService.hasRole('Cliente') ? 'Mis solicitudes' : 'Solicitudes' }}
       </a>
-      <a *ngIf="authService.hasAnyRole(['Admin', 'Operador'])" routerLink="/catalog" routerLinkActive="active" class="nav-item">Catálogo de trámites</a>
+      <a *ngIf="authService.hasAnyRole(['Admin', 'Operador'])" routerLink="/tramites" routerLinkActive="active" class="nav-item">Trámites</a>
       <a *ngIf="authService.hasRole('Admin')" routerLink="/reports" routerLinkActive="active" class="nav-item">Reportes</a>
       <a *ngIf="authService.hasRole('Admin')" routerLink="/rabbit" routerLinkActive="active" class="nav-item">Mensajería</a>
       <a *ngIf="authService.hasAnyRole(['Auditor', 'Admin'])" routerLink="/audit" routerLinkActive="active" class="nav-item">Auditoría</a>
