@@ -15,7 +15,7 @@
       <button
         *ngIf="authService.hasAnyRole(['Cliente', 'Operador', 'Admin'])"
         type="button"
-        (click)="openModal()"
+        (click)="onNewRequest()"
         class="btn-primary">
         Nueva solicitud
       </button>
@@ -202,11 +202,22 @@
 
       <form [formGroup]="requestForm" (ngSubmit)="onSubmit()">
         <div class="form-group">
+          <ng-container *ngIf="lockedProcedure; else procedureSelect">
+            <div class="chosen-procedure" *ngIf="selectedProcedure as chosen">
+              <app-procedure-icon [name]="chosen.icon"></app-procedure-icon>
+              <div>
+                <strong>{{ chosen.name }}</strong>
+                <span>{{ chosen.category }}</span>
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #procedureSelect>
           <label for="new-procedure">Tipo de trámite</label>
           <select id="new-procedure" formControlName="procedureId" class="azure-input" (change)="onProcedureChange()">
             <option [ngValue]="null" disabled>Elige un tipo de trámite</option>
             <option *ngFor="let p of procedures" [ngValue]="p.id">{{ p.name }}</option>
           </select>
+          </ng-template>
 
           <p class="form-hint" *ngIf="proceduresLoading">Cargando tipos de trámite…</p>
           <p class="form-error" *ngIf="proceduresError">{{ proceduresError }}</p>

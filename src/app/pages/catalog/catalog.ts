@@ -8,6 +8,8 @@ import { CatalogService, FieldType, ProcedureField, ProcedureType } from '../../
 import { fieldKeyFromLabel } from '../../utils/field-key';
 import { httpErrorMessage } from '../../utils/http-error';
 import { isNumber, normalizeText } from '../../utils/text';
+import { ProcedureIcon } from '../../shared/procedure-icon/procedure-icon';
+import { ICON_KEYS, iconFor } from '../../utils/procedure-icons';
 import { Pagination } from '../../shared/pagination/pagination';
 
 /** Tipo de trámite con el cupo usado hoy (null si no se pudo consultar). */
@@ -30,7 +32,7 @@ interface FieldDraft {
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, Pagination],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, Pagination, ProcedureIcon],
   templateUrl: './catalog.html',
   styleUrls: ['./catalog.scss']
 })
@@ -41,6 +43,8 @@ export class Catalog implements OnInit {
   readonly pageSizeOptions = [5, 10, 20, 50];
   readonly categoryMax = 60;
   readonly maxFields = 20;
+  readonly iconKeys = ICON_KEYS;
+  readonly iconLabel = (key: string) => iconFor(key).label;
   readonly fieldTypes: { value: FieldType; label: string }[] = [
     { value: 'TEXT', label: 'Texto corto' },
     { value: 'TEXTAREA', label: 'Párrafo' },
@@ -194,6 +198,7 @@ export class Catalog implements OnInit {
       name: ['', [Validators.required, Validators.maxLength(this.nameMax)]],
       requirements: ['', [Validators.required, Validators.maxLength(this.requirementsMax)]],
       category: ['General', [Validators.required, Validators.maxLength(this.categoryMax)]],
+      icon: [null as string | null],
       dailyQuota: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]]
     });
   }
@@ -237,7 +242,7 @@ export class Catalog implements OnInit {
   openCreate(): void {
     this.editingId = null;
     this.formError = null;
-    this.form.reset({ name: '', requirements: '', category: 'General', dailyQuota: 0 });
+    this.form.reset({ name: '', requirements: '', category: 'General', icon: null, dailyQuota: 0 });
     this.fieldDrafts = [];
     this.showModal = true;
   }
@@ -245,7 +250,7 @@ export class Catalog implements OnInit {
   openEdit(p: ProcedureRow): void {
     this.editingId = p.id;
     this.formError = null;
-    this.form.reset({ name: p.name, requirements: p.requirements, category: p.category, dailyQuota: p.dailyQuota });
+    this.form.reset({ name: p.name, requirements: p.requirements, category: p.category, icon: p.icon, dailyQuota: p.dailyQuota });
     this.fieldDrafts = (p.fields ?? []).map(f => this.toDraft(f));
     this.showModal = true;
   }
@@ -372,6 +377,7 @@ export class Catalog implements OnInit {
       requirements: String(this.form.value.requirements).trim(),
       dailyQuota: Number(this.form.value.dailyQuota),
       category: String(this.form.value.category).trim(),
+      icon: this.form.value.icon || null,
       fields: this.buildFields()
     };
 

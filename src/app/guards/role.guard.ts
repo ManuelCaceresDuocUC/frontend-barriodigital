@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, CanActivateFn } from '@angular/router';
+import { Router, CanActivateFn, CanMatchFn } from '@angular/router';
 import { AuthService, Role } from '../services/auth.service';
 
 export const roleGuard = (allowedRoles: Role[]): CanActivateFn => {
@@ -14,4 +14,11 @@ export const roleGuard = (allowedRoles: Role[]): CanActivateFn => {
     router.navigate(['/unauthorized']);
     return false;
   };
+};
+/**
+ * Igual que roleGuard, pero para elegir entre rutas con la misma URL: si el rol no corresponde la
+ * ruta simplemente no coincide (no redirige) y se prueba la siguiente.
+ */
+export const roleMatch = (allowedRoles: Role[]): CanMatchFn => {
+  return () => inject(AuthService).hasAnyRole(allowedRoles);
 };

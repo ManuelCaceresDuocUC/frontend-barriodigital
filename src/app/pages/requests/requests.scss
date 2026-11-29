@@ -165,3 +165,8 @@
   dt { color: var(--muted); }
   dd { margin: 0; word-break: break-word; }
 }
+
+.chosen-procedure { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; background: var(--brand-tint); border-radius: var(--radius); }
+.chosen-procedure app-procedure-icon { width: 2.75rem; height: 2.75rem; flex: none; }
+.chosen-procedure div { display: flex; flex-direction: column; }
+.chosen-procedure span { font-size: 0.8rem; color: var(--muted); }
